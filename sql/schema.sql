@@ -17,10 +17,15 @@ CREATE TABLE IF NOT EXISTS materials(
 -- Panel ayarları (elektrik birim fiyatı, yazıcı gücü).
 CREATE TABLE IF NOT EXISTS settings(k VARCHAR(40) PRIMARY KEY, v VARCHAR(255) NOT NULL) CHARSET=utf8mb4;
 
--- Baskılar. Maliyetler kayıt anındaki fiyatlarla saklanır; sonradan değişen filament fiyatı eski kayıtları etkilemez.
+-- Panel ayarlarındaki maliyet oranları: kwh_price, printer_watt, printer_price, printer_life (saat), maint_hour (₺/sa), labor_rate (₺/sa), fail_pct (%).
+
+-- Baskılar. Maliyetler kayıt anındaki fiyatlarla saklanır; sonradan değişen filament fiyatı ya da oranlar eski kayıtları etkilemez.
+-- Tam maliyet = material + power + machine (amortisman + bakım) + labor (labor_min × ücret) + risk (fire payı) + extra.
 CREATE TABLE IF NOT EXISTS prints(
  id INT AUTO_INCREMENT PRIMARY KEY, printed_on DATE NOT NULL, title VARCHAR(150) NOT NULL, qty INT NOT NULL DEFAULT 1,
- hours DECIMAL(6,2) NOT NULL DEFAULT 0, material_cost DECIMAL(10,2) NOT NULL DEFAULT 0, power_cost DECIMAL(10,2) NOT NULL DEFAULT 0,
+ hours DECIMAL(6,2) NOT NULL DEFAULT 0, labor_min DECIMAL(8,2) NOT NULL DEFAULT 0,
+ material_cost DECIMAL(10,2) NOT NULL DEFAULT 0, power_cost DECIMAL(10,2) NOT NULL DEFAULT 0,
+ machine_cost DECIMAL(10,2) NOT NULL DEFAULT 0, labor_cost DECIMAL(10,2) NOT NULL DEFAULT 0, risk_cost DECIMAL(10,2) NOT NULL DEFAULT 0,
  extra_cost DECIMAL(10,2) NOT NULL DEFAULT 0, sale_price DECIMAL(10,2) NOT NULL DEFAULT 0, status VARCHAR(20) NOT NULL DEFAULT 'ok',
  deducted TINYINT(1) NOT NULL DEFAULT 0, notes TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX(printed_on)) CHARSET=utf8mb4;
 

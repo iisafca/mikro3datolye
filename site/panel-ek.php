@@ -22,7 +22,7 @@ function ek_login_ok($db){ try{ $db->prepare("DELETE FROM login_fails WHERE ip=?
 
 /* ---------- Kurulum: yeni tablolar ve sütunlar (bir kez çalışır) ---------- */
 function ek_migrate($db,$S){
-  if(($S['ek_v']??'')==='2') return;
+  if(($S['ek_v']??'')==='3') return;
   $db->exec("CREATE TABLE IF NOT EXISTS recipes(id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, sale_price DECIMAL(10,2) NOT NULL DEFAULT 0, extra_cost DECIMAL(10,2) NOT NULL DEFAULT 0, notes TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) CHARSET=utf8mb4");
   $db->exec("CREATE TABLE IF NOT EXISTS recipe_parts(id INT AUTO_INCREMENT PRIMARY KEY, recipe_id INT NOT NULL, title VARCHAR(100) NOT NULL, material_id INT NULL, amount DECIMAL(12,2) NOT NULL DEFAULT 0, hours DECIMAL(6,2) NOT NULL DEFAULT 0, INDEX(recipe_id)) CHARSET=utf8mb4");
   $db->exec("CREATE TABLE IF NOT EXISTS expenses(id INT AUTO_INCREMENT PRIMARY KEY, spent_on DATE NOT NULL, title VARCHAR(150) NOT NULL, category VARCHAR(60) NOT NULL DEFAULT 'Diğer', amount DECIMAL(10,2) NOT NULL DEFAULT 0, notes TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX(spent_on)) CHARSET=utf8mb4");
@@ -32,7 +32,10 @@ function ek_migrate($db,$S){
   $add('prints',['recipe_id'=>"INT NULL"]);
   $add('print_materials',['part'=>"VARCHAR(100) NULL"]);
   $add('recipe_parts',['pcs'=>"INT NOT NULL DEFAULT 1"]);   // parçanın 1 üründeki adedi
-  $db->exec("REPLACE INTO settings(k,v) VALUES('ek_v','2')");
+  // Tam maliyet: makine (amortisman + bakım), işçilik, fire payı. Eski baskılarda 0 kalır.
+  $add('prints',['labor_min'=>"DECIMAL(8,2) NOT NULL DEFAULT 0",'machine_cost'=>"DECIMAL(10,2) NOT NULL DEFAULT 0",'labor_cost'=>"DECIMAL(10,2) NOT NULL DEFAULT 0",'risk_cost'=>"DECIMAL(10,2) NOT NULL DEFAULT 0"]);
+  $add('recipes',['labor_min'=>"DECIMAL(8,2) NOT NULL DEFAULT 0"]);   // 1 ürünün işçilik süresi (dakika)
+  $db->exec("REPLACE INTO settings(k,v) VALUES('ek_v','3')");
 }
 
 /* ---------- Ürün şablonları: bir ürün birden fazla parçadan (ayrı baskıdan) oluşur ---------- */
@@ -47,18 +50,17 @@ function ek_one($db,$id){ foreach(ek_recipes($db) as $r) if((int)$r['id']===(int
 function ek_pcs($p){ return max(1,(int)($p['pcs']??1)); }
 // Bir parçanın 1 üründeki malzeme maliyeti: 1 adedin miktarı × adet (güncel filament fiyatıyla)
 function ek_pcost($p){ return ($p['mname']!==null && (float)$p['pack_size']>0) ? (float)$p['amount']*ek_pcs($p)*(float)$p['pack_price']/(float)$p['pack_size'] : 0.0; }
-// Şablonun 1 adet maliyeti: tüm parçaların malzemesi + toplam baskı süresinin elektriği + diğer
+// Şablonun 1 adet tam maliyeti: parçaların malzemesi + toplam baskı süresinin elektriği ve makine payı + işçilik + fire payı + diğer
 function ek_rcost($r,$watt,$kwh){
   $mc=0; $h=0; foreach($r['parts'] as $p){ $mc+=ek_pcost($p); $h+=(float)$p['hours']*ek_pcs($p); }
-  $pc=$h*$watt/1000*$kwh; $ex=(float)$r['extra_cost'];
-  return ['mat'=>$mc,'pow'=>$pc,'hours'=>$h,'extra'=>$ex,'total'=>$mc+$pc+$ex];
+  return kost($mc,$h,(float)($r['labor_min']??0),(float)$r['extra_cost']);
 }
 // Şablondan üretim: tek baskı kaydı açar, her parça için malzeme satırı yazar ve stoktan düşer. Baskı numarasını döndürür.
 function ek_produce($db,$r,$n,$date,$watt,$kwh){
   $c=ek_rcost($r,$watt,$kwh); $rows=[];
   foreach($r['parts'] as $p) if($p['mname']!==null && (float)$p['amount']>0) $rows[]=$p;
-  $db->prepare("INSERT INTO prints(printed_on,title,qty,hours,material_cost,power_cost,extra_cost,sale_price,status,deducted,notes,recipe_id) VALUES(?,?,?,?,?,?,?,?,'ok',?,?,?)")
-     ->execute([$date,$r['name'],$n,round($c['hours']*$n,2),round($c['mat']*$n,2),round($c['pow']*$n,2),round($c['extra']*$n,2),$r['sale_price'],$rows?1:0,'Şablondan üretildi ('.count($r['parts']).' parça)',$r['id']]);
+  $db->prepare("INSERT INTO prints(printed_on,title,qty,hours,labor_min,material_cost,power_cost,machine_cost,labor_cost,risk_cost,extra_cost,sale_price,status,deducted,notes,recipe_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'ok',?,?,?)")
+     ->execute([$date,$r['name'],$n,round($c['hours']*$n,2),round($c['lmin']*$n,2),round($c['mat']*$n,2),round($c['pow']*$n,2),round($c['mach']*$n,2),round($c['lab']*$n,2),round($c['risk']*$n,2),round($c['extra']*$n,2),$r['sale_price'],$rows?1:0,'Şablondan üretildi ('.count($r['parts']).' parça)',$r['id']]);
   $pid=(int)$db->lastInsertId();
   $ins=$db->prepare("INSERT INTO print_materials(print_id,material_id,name,color,hex,unit,amount,cost,part) VALUES(?,?,?,?,?,?,?,?,?)");
   $dec=$db->prepare("UPDATE materials SET qty=GREATEST(0,qty-?) WHERE id=?");
@@ -129,10 +131,10 @@ function ek_post($db,$a,$id,$P,$watt,$kwh){
   // Ürün şablonları
   if($a==='radd'||$a==='redit'){
     if($P('name')==='') back('Ürün adı boş olamaz.');
-    $v=[$P('name'),max(0,num($P('sale_price'))),max(0,num($P('extra_cost'))),$P('notes')];
+    $v=[$P('name'),max(0,num($P('sale_price'))),max(0,num($P('extra_cost'))),max(0,num($P('labor_min'))),$P('notes')];
     $db->beginTransaction();
-    if($a==='radd'){ $db->prepare("INSERT INTO recipes(name,sale_price,extra_cost,notes) VALUES(?,?,?,?)")->execute($v); $rid=(int)$db->lastInsertId(); }
-    else { $rid=$id; $v[]=$rid; $db->prepare("UPDATE recipes SET name=?,sale_price=?,extra_cost=?,notes=? WHERE id=?")->execute($v);
+    if($a==='radd'){ $db->prepare("INSERT INTO recipes(name,sale_price,extra_cost,labor_min,notes) VALUES(?,?,?,?,?)")->execute($v); $rid=(int)$db->lastInsertId(); }
+    else { $rid=$id; $v[]=$rid; $db->prepare("UPDATE recipes SET name=?,sale_price=?,extra_cost=?,labor_min=?,notes=? WHERE id=?")->execute($v);
            $db->prepare("DELETE FROM recipe_parts WHERE recipe_id=?")->execute([$rid]); }
     $ins=$db->prepare("INSERT INTO recipe_parts(recipe_id,title,material_id,amount,hours,pcs) VALUES(?,?,?,?,?,?)");
     $tt=(array)($_POST['ptitle']??[]); $mm=(array)($_POST['pmat']??[]); $aa=(array)($_POST['pamt']??[]); $hh=(array)($_POST['phrs']??[]); $pp=(array)($_POST['ppcs']??[]); $n=0;
@@ -209,8 +211,9 @@ function ek_post($db,$a,$id,$P,$watt,$kwh){
     $mc=0; $costs=[];
     foreach($rows as $i=>$x){ $costs[$i]=($x['pack_size']!==null && (float)$x['pack_size']>0) ? round((float)$x['amount']*(float)$x['pack_price']/(float)$x['pack_size'],2) : (float)$x['cost']; $mc+=$costs[$i]; }
     $db->beginTransaction();
-    $db->prepare("INSERT INTO prints(printed_on,title,qty,hours,material_cost,power_cost,extra_cost,sale_price,status,deducted,notes,recipe_id) VALUES(?,?,?,?,?,?,?,?,'ok',?,?,?)")
-       ->execute([date('Y-m-d'),$o['title'],$o['qty'],$o['hours'],$mc,round((float)$o['hours']*$watt/1000*$kwh,2),$o['extra_cost'],$o['sale_price'],$rows?1:0,$o['notes'],$o['recipe_id']]);
+    $k=kost($mc,(float)$o['hours'],(float)($o['labor_min']??0),(float)$o['extra_cost']);   // güncel fiyat ve oranlarla
+    $db->prepare("INSERT INTO prints(printed_on,title,qty,hours,labor_min,material_cost,power_cost,machine_cost,labor_cost,risk_cost,extra_cost,sale_price,status,deducted,notes,recipe_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'ok',?,?,?)")
+       ->execute([date('Y-m-d'),$o['title'],$o['qty'],$o['hours'],$k['lmin'],$mc,round($k['pow'],2),round($k['mach'],2),round($k['lab'],2),round($k['risk'],2),$o['extra_cost'],$o['sale_price'],$rows?1:0,$o['notes'],$o['recipe_id']]);
     $pid=(int)$db->lastInsertId();
     $ins=$db->prepare("INSERT INTO print_materials(print_id,material_id,name,color,hex,unit,amount,cost,part) VALUES(?,?,?,?,?,?,?,?,?)");
     $dec=$db->prepare("UPDATE materials SET qty=GREATEST(0,qty-?) WHERE id=?");
@@ -273,10 +276,14 @@ function ek_post($db,$a,$id,$P,$watt,$kwh){
       $db->prepare("INSERT INTO print_materials(print_id,material_id,name,color,hex,unit,amount,cost) VALUES(?,?,?,?,?,?,?,?)")->execute([$id,$nw[0],$m['name'],$m['color'],$m['hex'],$m['unit'],$nw[1],round(ucost($m)*$nw[1],2)]);
       if($ded || !$had){ $adj->execute([-$nw[1],$nw[0]]); $ded=1; $chg=true; } }
     $s=$db->prepare("SELECT COALESCE(SUM(cost),0) FROM print_materials WHERE print_id=?"); $s->execute([$id]); $mc=$s->fetchColumn();
-    $hours=max(0,num($P('hours'))); $pc=abs($hours-(float)$o['hours'])<0.001 ? (float)$o['power_cost'] : round($hours*$watt/1000*$kwh,2);
+    // Süre ve malzeme değişmediyse kayıttaki tutarlar korunur (kayıt anındaki fiyatlar); değiştiyse güncel oranlarla yeniden hesaplanır
+    $hours=max(0,num($P('hours'))); $lmin=max(0,num($P('labor_min'))); $ex=max(0,num($P('extra_cost'))); $k=kost((float)$mc,$hours,$lmin,$ex); $fp=kcfg()['fail'];
+    $sameH=abs($hours-(float)$o['hours'])<0.001; $sameL=abs($lmin-(float)($o['labor_min']??0))<0.001;
+    $pc=$sameH?(float)$o['power_cost']:round($k['pow'],2); $mh=$sameH?(float)($o['machine_cost']??0):round($k['mach'],2); $lb=$sameL?(float)($o['labor_cost']??0):round($k['lab'],2);
+    $rk=($sameH && abs((float)$mc-(float)$o['material_cost'])<0.005) ? (float)($o['risk_cost']??0) : round(((float)$mc+$pc+$mh)*$fp/(100-$fp),2);
     $st=array_key_exists($P('status'),STATUS)?$P('status'):'ok';
-    $db->prepare("UPDATE prints SET printed_on=?,title=?,qty=?,hours=?,material_cost=?,power_cost=?,extra_cost=?,sale_price=?,status=?,deducted=?,notes=? WHERE id=?")
-       ->execute([dt($P('printed_on')),$P('title'),max(1,(int)$P('qty')),$hours,$mc,$pc,max(0,num($P('extra_cost'))),max(0,num($P('sale_price'))),$st,$ded,$P('notes'),$id]);
+    $db->prepare("UPDATE prints SET printed_on=?,title=?,qty=?,hours=?,labor_min=?,material_cost=?,power_cost=?,machine_cost=?,labor_cost=?,risk_cost=?,extra_cost=?,sale_price=?,status=?,deducted=?,notes=? WHERE id=?")
+       ->execute([dt($P('printed_on')),$P('title'),max(1,(int)$P('qty')),$hours,$lmin,$mc,$pc,$mh,$lb,$rk,$ex,max(0,num($P('sale_price'))),$st,$ded,$P('notes'),$id]);
     $db->commit();
     back('Baskı güncellendi.'.($chg?' Malzeme farkı stoğa işlendi.':''));
   }
@@ -442,7 +449,35 @@ function ek_sum($items){
 function ek_kar($k){ return $k<0?'neg':'pos'; }
 // Form alanlarında sayıyı virgüllü yazar: 0.5 -> 0,5
 function ek_n($v){ return str_replace('.',',',(string)((float)$v+0)); }
-function ek_pow($pc,$h,$watt,$kwh){ return ['Elektrik'.($h>0?' · '.q($h).' sa':''),($watt&&$kwh)?tl($pc):'<small>ayar yok</small>']; }
+// Tam maliyet kalemleri (şerit için). $c: kost() sonucu ya da bir baskı kaydından kurulan aynı biçimde dizi.
+function ek_kitems($c){ $k=kcfg(); $no='<small>ayar yok</small>';
+  return [['Malzeme',tl($c['mat'])],
+    ['Elektrik'.($c['hours']>0?' · '.q($c['hours']).' sa':''),(($k['watt']&&$k['kwh'])||$c['pow']>0)?tl($c['pow']):$no],
+    ['Makine',(($k['amort']+$k['maint'])>0||$c['mach']>0)?tl($c['mach']):$no],
+    ['İşçilik'.($c['lmin']>0?' · '.q($c['lmin']).' dk':''),($k['labor']>0||$c['lab']>0)?tl($c['lab']):$no],
+    ['Fire payı'.($k['fail']>0?' · %'.q($k['fail']):''),($k['fail']>0||$c['risk']>0)?tl($c['risk']):$no],
+    ['Diğer',tl($c['extra'])]]; }
+// Maliyet ayarları: Şablonlar ve Baskılar ekranlarında aynı form
+function ek_kset($C,$S){ $k=kcfg(); $v=fn($x)=>h((isset($S[$x]) && num($S[$x])>0) ? ek_n(num($S[$x])) : '');
+  $mh=$k['amort']+$k['maint']; $set=($k['watt']&&$k['kwh']) || $mh>0 || $k['labor']>0 || $k['fail']>0;
+  $ozet=$set ? 'makine '.tl($k['watt']/1000*$k['kwh']+$mh).'/sa (elektrik dahil)'.($k['labor']>0?' · işçilik '.tl($k['labor']).'/sa':'').($k['fail']>0?' · fire %'.q($k['fail']):'') : 'tanımlı değil';
+  return '<details class="add" id="kset"><summary>Maliyet ayarları · '.$ozet.'</summary>'
+  .'<form method="post" class="row f4">'.$C.'<input type="hidden" name="a" value="set">'
+  .'<h3 class="sec">Elektrik</h3>'
+  .'<label class="lbl">Elektrik birim fiyatı (₺/kWh)<input name="kwh_price" inputmode="decimal" value="'.$v('kwh_price').'" placeholder="faturanızdaki birim fiyat"></label>'
+  .'<label class="lbl">Yazıcının ortalama gücü (W)<input name="printer_watt" inputmode="decimal" value="'.$v('printer_watt').'" placeholder="örn. 150"></label>'
+  .'<p class="hint full">Ortalama güç, etiketteki en yüksek güçten düşüktür; prizli bir wattmetreyle ölçebilirsiniz.</p>'
+  .'<h3 class="sec">Makine amortismanı ve bakım</h3>'
+  .'<label class="lbl">Yazıcının alış fiyatı (₺)<input name="printer_price" inputmode="decimal" value="'.$v('printer_price').'" placeholder="örn. 25000"></label>'
+  .'<label class="lbl">Beklenen ömür (baskı saati)<input name="printer_life" inputmode="decimal" value="'.$v('printer_life').'" placeholder="örn. 5000"></label>'
+  .'<label class="lbl">Bakım ve yedek parça (₺/saat)<input name="maint_hour" inputmode="decimal" value="'.$v('maint_hour').'" placeholder="örn. 1,5"></label>'
+  .'<p class="hint full">Amortisman = alış fiyatı ÷ ömür: yazıcının her baskı saatinde ne kadar yıprandığı.'.($k['amort']>0?' Şu an <b>'.tl($k['amort']).'/sa</b>.':'').' Bakım: nozzle, tabla, kayış, yağ gibi yıllık harcamanın yıllık baskı saatine bölümü. Bu harcamaları Giderler sekmesine de giriyorsanız Özet\'teki net kâr onları iki kez düşer; ya burada ya orada sayın.</p>'
+  .'<h3 class="sec">İşçilik ve fire</h3>'
+  .'<label class="lbl">İşçilik ücreti (₺/saat)<input name="labor_rate" inputmode="decimal" value="'.$v('labor_rate').'" placeholder="örn. 150"></label>'
+  .'<label class="lbl">Fire oranı (%)<input name="fail_pct" inputmode="decimal" value="'.$v('fail_pct').'" placeholder="örn. 5"></label>'
+  .'<p class="hint full">İşçilik: emeğinize biçtiğiniz saatlik ücret. Baskı ve şablonlara girdiğiniz hazırlık, dilimleme, tabladan alma, temizlik, montaj ve paketleme dakikasıyla çarpılır; yazıcının kendi başına bastığı süre sayılmaz. Fire: 100 baskıdan kaçı çöpe gidiyor. Sağlam ürünler çöpe gidenin malzeme, elektrik ve makine maliyetini de taşır.</p>'
+  .'<p class="hint full">Boş bıraktığınız kalem hesaba katılmaz. Yeni oranlar yeni baskılara ve şablonlara uygulanır; kayıtlı baskıların maliyeti değişmez.</p>'
+  .'<button>Kaydet</button></form></details>'; }
 // Satır düzenleyici: sütun başlıkları + satırlar + yeni satır kalıbı + "ekle" düğmesi
 function ek_rows($cls,$heads,$rows,$tpl,$add){
   $o='<div class="rows '.$cls.'"><div class="rh">'; foreach($heads as $hd) $o.='<span>'.$hd.'</span>';
@@ -466,10 +501,11 @@ function ek_prow($mats,$p=null){
 function ek_rform($C,$mats,$watt,$kwh,$r=null){
   $rows=''; foreach(($r['parts']??[]) as $p) $rows.=ek_prow($mats,$p);
   if($rows==='') $rows=ek_prow($mats).($r?'':ek_prow($mats));
-  return '<form method="post" class="row f4" data-calc="r" data-watt="'.$watt.'" data-kwh="'.$kwh.'">'.$C.'<input type="hidden" name="a" value="'.($r?'redit':'radd').'">'.($r?'<input type="hidden" name="id" value="'.$r['id'].'">':'')
+  return '<form method="post" class="row f4" data-calc="r"'.kattr().'>'.$C.'<input type="hidden" name="a" value="'.($r?'redit':'radd').'">'.($r?'<input type="hidden" name="id" value="'.$r['id'].'">':'')
     .'<label class="lbl s2">Ürün adı<input name="name" required value="'.h((string)($r['name']??'')).'" placeholder="örn. Bardak altlığı seti"></label>'
     .'<label class="lbl">Satış fiyatı (₺)<input name="sale_price" inputmode="decimal" value="'.h($r?ek_n($r['sale_price']):'').'" placeholder="0"></label>'
     .'<label class="lbl">Diğer maliyet / adet (₺)<input name="extra_cost" inputmode="decimal" value="'.h($r?ek_n($r['extra_cost']):'').'" placeholder="led, kablo, ambalaj"></label>'
+    .'<label class="lbl">İşçilik / adet (dk)<input name="labor_min" inputmode="decimal" value="'.h($r&&(float)($r['labor_min']??0)>0?ek_n($r['labor_min']):'').'" placeholder="hazırlık, montaj, paket"></label>'
     .'<h3 class="sec">Parçalar</h3>'
     .ek_rows('rp',['Parça','Adet','Malzeme','Miktar / adet','Saat / adet'],$rows,ek_prow($mats),'Parça ekle')
     .'<p class="hint full">Her satır, 1 ürünün içindeki bir parçadır; miktar ve süre 1 adet içindir. Örnek: 4 altlık + 1 kap için "Altlık" adet 4, "Kap" adet 1. Birkaç tanesini aynı tablada basıyorsanız tablanın toplam gram ve süresini adede bölün. Çok renkli parçada her renk için ayrı satır açın, süreyi yalnızca birine yazın.</p>'
@@ -483,7 +519,7 @@ function ek_rcard($r,$c,$can,$C,$mats,$watt,$kwh,$today){
 <header><h2><?=h($r['name'])?></h2><span class="meta"><?=$np?> parça<?=$c['hours']>0?' · '.q($c['hours']).' sa baskı':''?></span></header>
 <ul class="lines"><?php foreach($r['parts'] as $p): $k=ek_pcs($p); ?><li><b><?=h($p['title'])?><?=$k>1?' ×'.$k:''?></b><span><?php if($p['mname']!==null): ?><?=sw($p['mhex'])?><?=h($p['mname'])?><?=($p['mcolor']??'')!==''?' · '.h($p['mcolor']):''?> · <?=$k>1?$k.' × ':''?><?=q($p['amount'])?> <?=h($p['munit'])?><?php else: ?>malzeme seçilmedi<?php endif; ?><?=$p['hours']>0?' · '.($k>1?$k.' × ':'').q($p['hours']).' sa':''?></span><em><?=tl(ek_pcost($p))?></em></li><?php endforeach; ?>
 <?php if(!$r['parts']): ?><li><span class="hint">Henüz parça eklenmedi. Düzenle ile ekleyin.</span></li><?php endif; ?></ul>
-<?=ek_sum([['Malzeme',tl($c['mat'])],ek_pow($c['pow'],$c['hours'],$watt,$kwh),['Diğer',tl($c['extra'])],['Maliyet / adet',tl($c['total']),'t'],['Satış fiyatı',$sp>0?tl($sp):'—'],['Kâr / adet',$sp>0?tl($kar):'—','',$sp>0?ek_kar($kar):'']])?>
+<?=ek_sum(array_merge(ek_kitems($c),[['Maliyet / adet',tl($c['total']),'t'],['Satış fiyatı',$sp>0?tl($sp):'—'],['Kâr / adet',$sp>0?tl($kar):'—','',$sp>0?ek_kar($kar):'']]))?>
 <?php if($can!==null || (string)$r['notes']!==''): ?><p class="hint"><?=$can!==null?'<b class="'.($can<1?'neg':'pos').'">Stok '.$can.' adet üretmeye yeter.</b> ':''?><?=h((string)$r['notes'])?></p><?php endif; ?>
 <div class="acts">
 <form method="post" class="inl"><?=$C?><input type="hidden" name="a" value="rmake"><input type="hidden" name="id" value="<?=$r['id']?>"><input name="n" type="number" min="1" value="1" aria-label="Adet"><input type="date" name="on" value="<?=$today?>" aria-label="Tarih"><button>Ürettim</button></form>
@@ -520,10 +556,13 @@ function ek_sablon($db,$C,$watt,$kwh,$mats,$today){
 <div class="cards"><div><small>Ürün şablonu</small><b><?=count($rs)?></b></div><div><small>Stoğu yeten</small><b><?=$yeten?></b></div><div><small>Ortalama kâr / adet</small><b class="<?=$kn?ek_kar($ks/$kn):''?>"><?=$kn?tl($ks/$kn):'—'?></b></div></div>
 <p class="hint">Bir ürünü bir kez tanımlayın: hangi parçalardan kaçar adet oluşuyor, her parça hangi malzemeden ne kadar ve kaç saatte basılıyor. Sonra tek dokunuşla "Ürettim" ya da "Sattım" diyebilirsiniz.</p>
 <?php if(!$mats): ?><p class="msg warn">Parçalara malzeme seçebilmek için önce <a href="?t=m">Stok</a> sekmesinden malzeme ekleyin.</p><?php endif; ?>
-<?php if(!($watt&&$kwh)): ?><p class="msg warn">Elektrik ayarı tanımlı değil; maliyetlere elektrik eklenmiyor. <a href="?t=b">Baskılar</a> sekmesindeki "Elektrik ayarları" bölümünden tanımlayın.</p><?php endif; ?>
+<?php $kc=kcfg(); $eksik=array_keys(array_filter(['elektrik'=>!($kc['watt']&&$kc['kwh']),'makine amortismanı'=>($kc['amort']+$kc['maint'])<=0,'işçilik'=>$kc['labor']<=0]));
+  if($eksik): ?><p class="msg warn">Maliyet ayarlarında eksik kalem var (<?=implode(', ',$eksik)?>); maliyetler bu kalemler olmadan hesaplanıyor. Aşağıdaki "Maliyet ayarları" bölümünden tamamlayın.</p><?php endif; ?>
+<?=ek_kset($C,$GLOBALS['S'])?>
 <details class="add"<?=$rs?'':' open'?>><summary>+ Yeni ürün şablonu</summary><?=ek_rform($C,$mats,$watt,$kwh)?></details>
 <details class="add"><summary>Fiyat hesaplayıcı</summary>
 <form class="row f4" id="fcalc" onsubmit="return false">
+<label class="lbl s2">Şablondan al<select name="r"><option value="">Seçin ya da maliyeti yazın</option><?php foreach($rs as $r): ?><option data-c="<?=round($r['_c']['total'],2)?>" data-p="<?=(float)$r['sale_price']?>"><?=h($r['name'])?> · <?=tl($r['_c']['total'])?></option><?php endforeach; ?></select></label>
 <label class="lbl">Maliyet (₺)<input name="c" inputmode="decimal"></label>
 <label class="lbl">Hedef kâr (%)<input name="m" inputmode="decimal" value="100"></label>
 <label class="lbl">Platform komisyonu (%)<input name="k" inputmode="decimal" value="0"></label>
@@ -536,11 +575,15 @@ function ek_sablon($db,$C,$watt,$kwh,$mats,$today){
   function n(v){ v=String(v||'').trim(); if(v.indexOf(',')>-1) v=v.replace(/[.\s]/g,'').replace(',','.'); return parseFloat(v)||0; }
   function tl(x){ return x.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺'; }
   // Fiyat hesaplayıcı
-  var fc=document.getElementById('fcalc'), fo=document.getElementById('fout');
+  var fc=document.getElementById('fcalc'), fo=document.getElementById('fout'), fr=fc.elements.namedItem('r');
+  fr.addEventListener('change',function(){ var o=this.selectedOptions[0]; if(o&&o.dataset.c) fc.elements.namedItem('c').value=String(o.dataset.c).replace('.',','); });
   fc.addEventListener('input',function(){
     var E=function(k){ return n(fc.elements.namedItem(k).value); }, c=E('c'), s=E('s'), k=Math.min(95,E('k'))/100, p=(c+s)*(1+E('m')/100)/(1-k);
-    fo.innerHTML=c>0 ? 'Önerilen satış fiyatı <b>'+tl(p)+'</b> · komisyon '+tl(p*k)+' · elinize kalan kâr <b class="pos">'+tl(p-p*k-s-c)+'</b>' : 'Maliyeti girin.';
+    var o=fr.selectedOptions[0], cur=o&&o.dataset.p?+o.dataset.p:0, cx='';
+    if(c>0 && cur>0){ var kk=cur-cur*k-s-c; cx='<br>Şu anki satış fiyatı '+tl(cur)+' ile elinize kalan <b class="'+(kk<0?'neg':'pos')+'">'+tl(kk)+'</b>'; }
+    fo.innerHTML=c>0 ? 'Önerilen satış fiyatı <b>'+tl(p)+'</b> · komisyon '+tl(p*k)+' · elinize kalan kâr <b class="pos">'+tl(p-p*k-s-c)+'</b>'+cx : 'Maliyeti girin.';
   });
+  fr.addEventListener('change',function(){ fc.dispatchEvent(new Event('input')); });
 })();
 </script>
 <?php }
@@ -561,7 +604,7 @@ function ek_mrow($mats,$x=null){
 function ek_bform($C,$mats,$watt,$kwh,$today,$p=null,$rows=[]){
   $rw=''; foreach($rows as $x) $rw.=ek_mrow($mats,$x); if($rw==='') $rw=ek_mrow($mats);
   $st=$p['status']??'ok';
-  $o='<form method="post" class="row f4" data-calc="b" data-watt="'.$watt.'" data-kwh="'.$kwh.'">'.$C.'<input type="hidden" name="a" value="'.($p?'bsave':'badd').'">'.($p?'<input type="hidden" name="id" value="'.$p['id'].'">':'')
+  $o='<form method="post" class="row f4" data-calc="b"'.kattr().'>'.$C.'<input type="hidden" name="a" value="'.($p?'bsave':'badd').'">'.($p?'<input type="hidden" name="id" value="'.$p['id'].'">':'')
     .'<label class="lbl s2">Ne bastınız?<input name="title" required value="'.h((string)($p['title']??'')).'" placeholder="örn. İsimli anahtarlık – Elif"></label>'
     .'<label class="lbl">Tarih<input type="date" name="printed_on" value="'.h((string)($p['printed_on']??$today)).'"></label>'
     .'<label class="lbl">Durum<select name="status">';
@@ -569,6 +612,7 @@ function ek_bform($C,$mats,$watt,$kwh,$today,$p=null,$rows=[]){
   $o.='</select></label>'
     .'<label class="lbl">Adet<input name="qty" type="number" min="1" value="'.(int)($p['qty']??1).'"></label>'
     .'<label class="lbl">Baskı süresi (saat)<input name="hours" inputmode="decimal" value="'.h($p?ek_n($p['hours']):'').'" placeholder="2,5"></label>'
+    .'<label class="lbl">İşçilik (dk, toplam)<input name="labor_min" inputmode="decimal" value="'.h($p&&(float)($p['labor_min']??0)>0?ek_n($p['labor_min']):'').'" placeholder="hazırlık, temizlik, paket"></label>'
     .'<label class="lbl">Diğer maliyet (₺)<input name="extra_cost" inputmode="decimal" value="'.h($p?ek_n($p['extra_cost']):'').'" placeholder="ambalaj, boya"></label>'
     .'<label class="lbl">Satış fiyatı / adet (₺)<input name="sale_price" inputmode="decimal" value="'.h($p?ek_n($p['sale_price']):'').'" placeholder="0"></label>'
     .'<h3 class="sec">Malzemeler</h3>'
@@ -594,8 +638,12 @@ function ek_bquick($db,$C,$today){
 <?php }
 // Baskı kartı
 function ek_bcard($p,$rows,$sd,$C,$mats,$watt,$kwh,$today){
-  $q=max(1,(int)$p['qty']); $mc=(float)$p['material_cost']; $pc=(float)$p['power_cost']; $ex=(float)$p['extra_cost']; $tot=$mc+$pc+$ex; $u=$tot/$q; $sp=(float)$p['sale_price'];
-  $it=[['Malzeme',tl($mc)],['Elektrik'.($p['hours']>0?' · '.q($p['hours']).' sa':''),tl($pc)],['Diğer',tl($ex)],['Toplam',tl($tot),'t']];
+  $q=max(1,(int)$p['qty']); $tot=ptot($p); $u=$tot/$q; $sp=(float)$p['sale_price'];
+  $c=['mat'=>(float)$p['material_cost'],'pow'=>(float)$p['power_cost'],'mach'=>(float)($p['machine_cost']??0),'lab'=>(float)($p['labor_cost']??0),'risk'=>(float)($p['risk_cost']??0),'extra'=>(float)$p['extra_cost'],'hours'=>(float)$p['hours'],'lmin'=>(float)($p['labor_min']??0)];
+  // Kayıtlı baskıda tutarı olan kalemler gösterilir (eski kayıtlarda makine, işçilik ve fire payı yoktur); malzeme ve diğer her zaman
+  $val=[0=>1,1=>$c['pow'],2=>$c['mach'],3=>$c['lab'],4=>$c['risk'],5=>1]; $it=[];
+  foreach(ek_kitems($c) as $i=>$x) if($val[$i]>0) $it[]=[$x[0],tl([0=>$c['mat'],1=>$c['pow'],2=>$c['mach'],3=>$c['lab'],4=>$c['risk'],5=>$c['extra']][$i])];
+  $it[]=['Toplam',tl($tot),'t'];
   if($q>1) $it[]=['Adet başı',tl($u)];
   $it[]=['Satış / adet',$sp>0?tl($sp):'—']; $it[]=['Kâr / adet',$sp>0?tl($sp-$u):'—','',$sp>0?ek_kar($sp-$u):'']; ?>
 <article class="it">

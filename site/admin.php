@@ -43,7 +43,21 @@ function dt($v){ $v=trim((string)$v); return preg_match('/^\d{4}-\d{2}-\d{2}$/',
 function hexok($v){ $v=trim((string)$v); return preg_match('/^#[0-9a-fA-F]{6}$/',$v) ? strtolower($v) : '#9aa3ab'; }
 function ucost($m){ return (float)$m['pack_size']>0 ? (float)$m['pack_price']/(float)$m['pack_size'] : 0.0; }
 function ulabel($m){ $u=ucost($m); if($u<=0) return '—'; return $m['unit']==='g' ? tl($u*1000).'/kg' : tl($u).'/'.h($m['unit']); }
-function pcost($p){ return ((float)$p['material_cost']+(float)$p['power_cost']+(float)$p['extra_cost'])/max(1,(int)$p['qty']); }
+/* ---------- Tam maliyet ----------
+   Kalemler: malzeme + elektrik + makine (amortisman + bakım, baskı saatine göre) + işçilik (dakikaya göre) + fire payı + diğer.
+   Oranlar panelde "Maliyet ayarları"ndan girilir; boş bırakılan kalem hesaba katılmaz. Baskılara kayıt anındaki değerler yazılır. */
+const PSUM='material_cost+power_cost+machine_cost+labor_cost+risk_cost+extra_cost';
+function kcfg(){ global $S; $g=fn($k)=>max(0,num($S[$k]??0)); $life=$g('printer_life');
+  return ['watt'=>$g('printer_watt'),'kwh'=>$g('kwh_price'),'amort'=>$life>0?$g('printer_price')/$life:0,'maint'=>$g('maint_hour'),'labor'=>$g('labor_rate'),'fail'=>min(50,$g('fail_pct'))]; }
+// Fire payı: baskıların %f'si çöpe gidiyorsa sağlam her ürün, çöpe gidenin maliyetini de taşır: maliyet × f / (1 − f)
+function kost($mat,$h,$lmin,$ex){ $k=kcfg();
+  $pow=$h*$k['watt']/1000*$k['kwh']; $mach=$h*($k['amort']+$k['maint']); $lab=$lmin/60*$k['labor'];
+  $risk=($mat+$pow+$mach)*$k['fail']/(100-$k['fail']);
+  return ['mat'=>$mat,'pow'=>$pow,'mach'=>$mach,'lab'=>$lab,'risk'=>$risk,'extra'=>$ex,'hours'=>$h,'lmin'=>$lmin,'total'=>$mat+$pow+$mach+$lab+$risk+$ex]; }
+// Formların anlık hesap için kullandığı oranlar
+function kattr(){ $k=kcfg(); return ' data-watt="'.$k['watt'].'" data-kwh="'.$k['kwh'].'" data-mh="'.round($k['amort']+$k['maint'],4).'" data-lr="'.$k['labor'].'" data-fp="'.$k['fail'].'"'; }
+function ptot($p){ $t=0; foreach(['material_cost','power_cost','machine_cost','labor_cost','risk_cost','extra_cost'] as $c) $t+=(float)($p[$c]??0); return $t; }
+function pcost($p){ return ptot($p)/max(1,(int)$p['qty']); }
 function sw($hex){ return '<span class="sw" style="--c:'.h($hex?:'#9aa3ab').'"></span>'; }
 function back($m=''){ global $t,$ay; if($m!=='') $_SESSION['flash']=$m; header('Location: admin.php?t='.$t.($ay!==date('Y-m')?'&ay='.$ay:'')); exit; }
 function per($col){ global $ay; if($ay==='hepsi') return ['1=1',[]]; $f=$ay.'-01'; return ["$col BETWEEN ? AND ?",[$f,date('Y-m-t',strtotime($f))]]; }
@@ -195,7 +209,8 @@ if($ok && $_SERVER['REQUEST_METHOD']==='POST' && !isset($_POST['login'])){
 
   // Ayarlar
   if($a==='set'){ $st=$db->prepare("REPLACE INTO settings(k,v) VALUES(?,?)");
-    foreach(['kwh_price','printer_watt'] as $k) $st->execute([$k,(string)max(0,num($P($k)))]); back('Ayarlar kaydedildi.'); }
+    foreach(['kwh_price','printer_watt','printer_price','printer_life','maint_hour','labor_rate','fail_pct'] as $k) $st->execute([$k,(string)max(0,num($P($k)))]);
+    back('Maliyet ayarları kaydedildi. Yeni baskılar ve şablonlar bu oranlarla hesaplanır; kayıtlı baskıların maliyeti değişmez.'); }
 
   // Baskılar
   if($a==='badd'){
@@ -204,11 +219,11 @@ if($ok && $_SERVER['REQUEST_METHOD']==='POST' && !isset($_POST['login'])){
     foreach((array)($_POST['mat']??[]) as $i=>$mid){ $mid=(int)$mid; $amt=num($amts[$i]??''); if(!$mid||$amt<=0) continue;
       $get->execute([$mid]); $m=$get->fetch(); if(!$m) continue;
       $cost=round(ucost($m)*$amt,2); $mc+=$cost; $rows[]=[$mid,$m['name'],$m['color'],$m['hex'],$m['unit'],$amt,$cost]; }
-    $hours=max(0,num($P('hours'))); $pc=round($hours*$watt/1000*$kwh,2);
+    $hours=max(0,num($P('hours'))); $lmin=max(0,num($P('labor_min'))); $ex=max(0,num($P('extra_cost'))); $k=kost($mc,$hours,$lmin,$ex);
     $st=array_key_exists($P('status'),STATUS)?$P('status'):'ok'; $ded=(!empty($_POST['deduct']) && $rows)?1:0;
     $db->beginTransaction();
-    $db->prepare("INSERT INTO prints(printed_on,title,qty,hours,material_cost,power_cost,extra_cost,sale_price,status,deducted,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-       ->execute([dt($P('printed_on')),$P('title'),max(1,(int)$P('qty')),$hours,$mc,$pc,max(0,num($P('extra_cost'))),max(0,num($P('sale_price'))),$st,$ded,$P('notes')]);
+    $db->prepare("INSERT INTO prints(printed_on,title,qty,hours,labor_min,material_cost,power_cost,machine_cost,labor_cost,risk_cost,extra_cost,sale_price,status,deducted,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+       ->execute([dt($P('printed_on')),$P('title'),max(1,(int)$P('qty')),$hours,$lmin,$mc,round($k['pow'],2),round($k['mach'],2),round($k['lab'],2),round($k['risk'],2),$ex,max(0,num($P('sale_price'))),$st,$ded,$P('notes')]);
     $pid=(int)$db->lastInsertId();
     $ins=$db->prepare("INSERT INTO print_materials(print_id,material_id,name,color,hex,unit,amount,cost) VALUES(?,?,?,?,?,?,?,?)");
     $dec=$db->prepare("UPDATE materials SET qty=GREATEST(0,qty-?) WHERE id=?");
@@ -325,19 +340,14 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 
 <?php elseif($t==='b'): /* ================= BASKILAR ================= */
   [$w,$pa]=per('printed_on'); [$w2,$pa2]=per('p.printed_on');
-  $r=$db->prepare("SELECT COUNT(*) n, COALESCE(SUM(material_cost+power_cost+extra_cost),0) c, COALESCE(SUM(CASE WHEN status='fire' THEN material_cost+power_cost+extra_cost ELSE 0 END),0) f, COALESCE(SUM(hours),0) h FROM prints WHERE $w"); $r->execute($pa); $sum=$r->fetch();
+  $r=$db->prepare("SELECT COUNT(*) n, COALESCE(SUM(".PSUM."),0) c, COALESCE(SUM(CASE WHEN status='fire' THEN ".PSUM." ELSE 0 END),0) f, COALESCE(SUM(hours),0) h FROM prints WHERE $w"); $r->execute($pa); $sum=$r->fetch();
   $r=$db->prepare("SELECT COALESCE(SUM(pm.amount),0) FROM print_materials pm JOIN prints p ON p.id=pm.print_id WHERE pm.unit='g' AND $w2"); $r->execute($pa2); $grams=$r->fetchColumn();
   $r=$db->prepare("SELECT * FROM prints WHERE $w ORDER BY printed_on DESC, id DESC LIMIT 300"); $r->execute($pa); $prints=$r->fetchAll();
   $pm=[]; if($prints){ foreach($db->query("SELECT * FROM print_materials WHERE print_id IN (".implode(',',array_map(fn($p)=>(int)$p['id'],$prints)).") ORDER BY id") as $x) $pm[$x['print_id']][]=$x; } ?>
 <div class="cards"><div><small><?=h(plabel())?> · baskı</small><b><?=$sum['n']?></b></div><div><small>Toplam maliyet</small><b><?=tl($sum['c'])?></b></div><div><small>Kullanılan filament</small><b><?=q($grams)?> g</b></div><div><small>Baskı süresi</small><b><?=q($sum['h'])?> sa</b></div><div><small>Fire maliyeti</small><b class="<?=$sum['f']>0?'neg':''?>"><?=tl($sum['f'])?></b></div></div>
 <details class="add"<?=$prints?'':' open'?>><summary>+ Yeni baskı kaydet</summary><?=ek_bform($C,$mats,$watt,$kwh,$today)?></details>
 <?php ek_bquick($db,$C,$today); ?>
-<details class="add"><summary>Elektrik ayarları <?=($watt&&$kwh)?'· '.q($watt).' W, '.q($kwh).' ₺/kWh':'· tanımlı değil'?></summary>
-<form method="post" class="row"><?=$C?><input type="hidden" name="a" value="set">
-<label class="lbl">Elektrik birim fiyatı (₺/kWh)<input name="kwh_price" inputmode="decimal" value="<?=h($kwh?:'')?>" placeholder="faturanızdaki birim fiyat"></label>
-<label class="lbl">Yazıcının ortalama gücü (W)<input name="printer_watt" inputmode="decimal" value="<?=h($watt?:'')?>" placeholder="örn. 150"></label>
-<p class="full hint">Baskı süresiyle çarpılarak her baskıya elektrik maliyeti eklenir. Ortalama güç, yazıcının etiketindeki en yüksek güçten düşüktür; bir prizli wattmetreyle ölçebilirsiniz.</p>
-<button>Kaydet</button></form></details>
+<?=ek_kset($C,$S)?>
 <?php foreach($prints as $p) ek_bcard($p,$pm[$p['id']]??[],(int)($sold[$p['id']]??0),$C,$mats,$watt,$kwh,$today);
   if(!$prints): ?><p class="empty"><?=h(plabel())?> için kayıtlı baskı yok.</p><?php endif; ?>
 
@@ -434,7 +444,7 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
   // Maliyet şeridi (ortak): form doldurulurken anında hesaplanır
   function kv(l,v,dc,bc){ return '<div'+(dc?' class="'+dc+'"':'')+'><small>'+l+'</small><b'+(bc?' class="'+bc+'"':'')+'>'+v+'</b></div>'; }
   document.querySelectorAll('form[data-calc]').forEach(function(f){
-    var out=f.querySelector('.sum'), W=+f.dataset.watt||0, K=+f.dataset.kwh||0, R=f.dataset.calc==='r';
+    var out=f.querySelector('.sum'), W=+f.dataset.watt||0, K=+f.dataset.kwh||0, MH=+f.dataset.mh||0, LR=+f.dataset.lr||0, FP=+f.dataset.fp||0, R=f.dataset.calc==='r';
     function val(k){ var x=f.elements.namedItem(k); return x?x.value:''; }
     function fld(r,k){ var x=r.querySelector('[name="'+k+'[]"]'); return x?x.value:''; }
     function calc(){
@@ -444,8 +454,10 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
         if(R){ var k=Math.max(1,parseInt(fld(r,'ppcs'),10)||1); mc+=uc*n(fld(r,'pamt'))*k; h+=n(fld(r,'phrs'))*k; }
         else { mc+=uc*n(fld(r,'amt')); if(u&&s) u.textContent=o&&o.value?o.dataset.unit:''; }
       });
-      var pc=h*W/1000*K, ex=n(val('extra_cost')), tot=mc+pc+ex, per=tot/q, sp=n(val('sale_price'));
-      out.innerHTML=kv('Malzeme',tl(mc))+kv('Elektrik'+(h?' · '+h.toLocaleString('tr-TR',{maximumFractionDigits:2})+' sa':''),W&&K?tl(pc):'<small>ayar yok</small>')+kv('Diğer',tl(ex))
+      var lm=n(val('labor_min')), pc=h*W/1000*K, mh=h*MH, lb=lm/60*LR, rk=(mc+pc+mh)*FP/(100-FP), ex=n(val('extra_cost')), tot=mc+pc+mh+lb+rk+ex, per=tot/q, sp=n(val('sale_price'));
+      var no='<small>ayar yok</small>';
+      out.innerHTML=kv('Malzeme',tl(mc))+kv('Elektrik'+(h?' · '+h.toLocaleString('tr-TR',{maximumFractionDigits:2})+' sa':''),W&&K?tl(pc):no)
+        +kv('Makine',MH?tl(mh):no)+kv('İşçilik'+(lm?' · '+lm.toLocaleString('tr-TR',{maximumFractionDigits:0})+' dk':''),LR?tl(lb):no)+kv('Fire payı'+(FP?' · %'+FP:''),FP?tl(rk):no)+kv('Diğer',tl(ex))
         +kv(R?'Maliyet / adet':'Toplam',tl(tot),'t')+(q>1?kv('Adet başı',tl(per)):'')
         +kv(R?'Satış fiyatı':'Satış / adet',sp>0?tl(sp):'—')+kv('Kâr / adet',sp>0?tl(sp-per):'—','',sp>0?(sp-per<0?'neg':'pos'):'');
     }
