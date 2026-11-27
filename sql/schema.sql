@@ -42,6 +42,13 @@ CREATE TABLE IF NOT EXISTS sales(
  shipping DECIMAL(10,2) NOT NULL DEFAULT 0, channel VARCHAR(30) NOT NULL DEFAULT 'Diğer', customer VARCHAR(120), notes TEXT,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX(sold_on), INDEX(print_id)) CHARSET=utf8mb4;
 
+-- Bağlantılar sayfası (/linkler, ürünlerle gönderilen QR kod buraya açılır). Panelin "Linkler" sekmesinden yönetilir.
+-- Sayfanın alt yazısı ve notu settings tablosunda: lk_sub, lk_note.
+CREATE TABLE IF NOT EXISTS links(
+ id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(60) NOT NULL, subtitle VARCHAR(100) NOT NULL DEFAULT '',
+ url VARCHAR(500) NOT NULL, icon VARCHAR(20) NOT NULL DEFAULT 'link', color VARCHAR(20) NOT NULL DEFAULT 'b-sun',
+ sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1) CHARSET=utf8mb4;
+
 -- Rehber yazıları (/rehber/...). Panelin "Yazılar" sekmesinden yönetilir. body: paneldeki kısa yazım biçimi (## başlık, - madde, **kalın**, [metin](link)).
 CREATE TABLE IF NOT EXISTS posts(
  id INT AUTO_INCREMENT PRIMARY KEY, slug VARCHAR(80) NOT NULL, title VARCHAR(160) NOT NULL, description VARCHAR(300) NOT NULL DEFAULT '',

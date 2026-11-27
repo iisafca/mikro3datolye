@@ -1,28 +1,17 @@
 <?php
 /* Bağlantılar sayfası (/linkler). Ürünlerle gönderilen QR kod buraya açılır.
-   Menülerde ve site haritasında yok; Google'a da kapalı (noindex). Veritabanı gerektirmez. */
-$site    = 'https://mikro3datolye.com.tr/';
-$ig      = 'https://www.instagram.com/mikro3datolye';
-$shopier = 'https://www.shopier.com/mikro3datolye';
-$dolap   = 'https://link.dolap.com/1e0r7d';
-$wa      = 'https://wa.me/905346668102?text='.rawurlencode('Merhaba, ürününüzle gelen QR koddan ulaşıyorum.');
-function e($s){ return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
-$I = [
-  'home'  =>'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
-  'insta' =>'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8"/>',
-  'bag'   =>'<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
-  'tag'   =>'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
-  'chat'  =>'<path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.2A8.5 8.5 0 1 1 20 11.5z"/>',
-  'ne'    =>'<path d="M7 17L17 7M9 7h8v8"/>',
-];
-function ic($n){ global $I; return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'.$I[$n].'</svg>'; }
-$L = [
-  [$site,    'home',  'b-sun',   'Web sitemiz',      'Tüm ürünler ve özel sipariş'],
-  [$ig,      'insta', 'b-berry', 'Instagram',        '@mikro3datolye'],
-  [$shopier, 'bag',   'b-cyan',  'Shopier mağazası', 'Güvenli online alışveriş'],
-  [$dolap,   'tag',   'b-cream', 'Dolap mağazası',   'Dolap üzerinden sipariş'],
-  [$wa,      'chat',  'b-sun',   'WhatsApp',         'Bize hemen yazın'],
-];
+   Düğmeler panelin "Linkler" sekmesinden düzenlenir. Menülerde ve site haritasında yok; Google'a da kapalı (noindex). */
+require 'config.php';
+require 'link-ortak.php';
+$L = null; $S = [];
+try {
+  $L = $db->query("SELECT title,subtitle,url,icon,color FROM links WHERE active=1 ORDER BY sort, id")->fetchAll();
+  $S = $db->query("SELECT k,v FROM settings WHERE k IN ('lk_sub','lk_note')")->fetchAll(PDO::FETCH_KEY_PAIR);
+} catch (Throwable $e) { $L = null; }   // tablo henüz yoksa (panel ilk kez açılmadan) varsayılan bağlantılar
+if ($L === null) $L = lk_defaults();
+$sub  = $S['lk_sub']  ?? LK_SUB_DEF;
+$note = $S['lk_note'] ?? LK_NOTE_DEF;
+$noteLines = array_values(array_filter(array_map('trim', explode("\n", $note)), 'strlen'));
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bağlantılar | Mikro 3D Atölye</title>
 <meta name="description" content="Mikro 3D Atölye'nin web sitesi, Instagram, Shopier ve Dolap mağazaları ve WhatsApp hattı tek sayfada.">
@@ -58,12 +47,12 @@ body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 <main class="lk">
   <span class="mark" aria-hidden="true"></span>
   <h1>Mikro 3D Atölye</h1>
-  <p class="sub">Kişiye özel 3D baskı · Bursa</p>
+  <?php if ($sub !== ''): ?><p class="sub"><?= h($sub) ?></p><?php else: ?><div style="height:30px"></div><?php endif; ?>
   <ul>
-  <?php foreach($L as [$u,$i,$c,$t,$s]): ?>
-    <li><a class="row" href="<?= e($u) ?>" rel="noopener"><span class="ib <?= $c ?>"><?= ic($i) ?></span><span class="tx"><b><?= e($t) ?></b><small><?= e($s) ?></small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><?= $I['ne'] ?></svg></a></li>
+  <?php foreach ($L as $l): $u = lk_url($l['url']); if ($u === '') continue; $c = array_key_exists($l['color'], LK_COLORS) ? $l['color'] : 'b-sun'; ?>
+    <li><a class="row" href="<?= h($u) ?>" rel="noopener"><span class="ib <?= $c ?>"><?= lk_icon($l['icon']) ?></span><span class="tx"><b><?= h($l['title']) ?></b><?php if ($l['subtitle'] !== ''): ?><small><?= h($l['subtitle']) ?></small><?php endif; ?></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></li>
   <?php endforeach; ?>
   </ul>
-  <p class="thx"><b>Bizi tercih ettiğiniz için teşekkürler.</b><br>Ürününüzün fotoğrafını paylaşırsanız @mikro3datolye'yi etiketlemeyi unutmayın.</p>
+  <?php if ($noteLines): ?><p class="thx"><b><?= h($noteLines[0]) ?></b><?php foreach (array_slice($noteLines, 1) as $n): ?><br><?= h($n) ?><?php endforeach; ?></p><?php endif; ?>
 </main>
 </body></html>
