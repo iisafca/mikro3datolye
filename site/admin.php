@@ -1,6 +1,19 @@
 <?php require 'config.php'; require 'urun-ortak.php'; require 'panel-ek.php'; require 'panel-yazi.php'; require 'panel-link.php';
 panel_session();
 /* Mikro 3D Atölye yönetim paneli: stok, baskılar, satışlar, ürünler. */
+
+/* Hata yakalama: bir hata olursa sunucunun boş "502" sayfası yerine hata (giriş yapmış kişiye) ekranda yazılır
+   ve public_html dışındaki panel-hata.log dosyasına kaydedilir. */
+function panel_err($m){
+  @file_put_contents(dirname(__DIR__).'/panel-hata.log', date('Y-m-d H:i:s').' '.$_SERVER['REQUEST_METHOD'].' '.($_SERVER['REQUEST_URI']??'').' | '.$m."\n", FILE_APPEND);
+  if(!headers_sent()){ http_response_code(200); header('Content-Type: text/html; charset=utf-8'); }
+  echo '<div style="margin:24px auto;max-width:720px;padding:16px 20px;border-radius:10px;background:#fde8e8;color:#5a0d0d;font:15px/1.5 system-ui,sans-serif">'
+    .'<b>Panelde bir hata oluştu.</b><br>'.(!empty($_SESSION['ok']) ? h($m) : 'Lütfen sayfayı yenileyin.')
+    .'<br><a href="admin.php" style="color:inherit">Panele dön</a></div>';
+}
+set_exception_handler(function($e){ panel_err(get_class($e).': '.$e->getMessage().' @'.basename($e->getFile()).':'.$e->getLine()); });
+register_shutdown_function(function(){ $e=error_get_last();
+  if($e && in_array($e['type'],[E_ERROR,E_PARSE,E_CORE_ERROR,E_COMPILE_ERROR,E_USER_ERROR],true)) panel_err($e['message'].' @'.basename($e['file']).':'.$e['line']); });
 date_default_timezone_set('Europe/Istanbul');
 header('X-Robots-Tag: noindex');
 if(empty($_SESSION['csrf'])) $_SESSION['csrf']=bin2hex(random_bytes(16));
@@ -132,7 +145,12 @@ function sstat($v){ return array_key_exists($v,SSTAT) ? $v : 'teslim'; }
 
 $ok=!empty($_SESSION['ok']); $S=[];
 if($ok){ migrate($db); $S=$db->query("SELECT k,v FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR); }
-if($ok){ ek_migrate($db,$S); yazi_migrate($db,$S); link_migrate($db,$S); if($_SERVER['REQUEST_METHOD']==='GET' && !isset($_GET['csv']) && !isset($_GET['yedek'])) ek_auto_backup($db,$S); }
+if($ok){ ek_migrate($db,$S); yazi_migrate($db,$S); link_migrate($db,$S); if($_SERVER['REQUEST_METHOD']==='GET' && !isset($_GET['csv']) && !isset($_GET['yedek'])) register_shutdown_function(function() use($db,$S){
+    // Haftalık e-posta yedeği sayfa gönderildikten sonra çalışır; e-posta yavaşsa paneli bekletmez.
+    if(session_status()===PHP_SESSION_ACTIVE) session_write_close();
+    if(function_exists('litespeed_finish_request')) litespeed_finish_request(); elseif(function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    try{ ek_auto_backup($db,$S); }catch(Throwable $e){ @file_put_contents(dirname(__DIR__).'/panel-hata.log', date('Y-m-d H:i:s').' yedek | '.$e->getMessage()."\n", FILE_APPEND); }
+  }); }
 $watt=num($S['printer_watt']??0); $kwh=num($S['kwh_price']??0);
 
 /* ---------- Satışları Excel için CSV olarak indir ---------- */
