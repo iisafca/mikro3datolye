@@ -299,8 +299,39 @@ function ek_post($db,$a,$id,$P,$watt,$kwh){
 }
 
 /* ---------- Ekran parçaları ---------- */
+const EK_TABS=['o'=>'Özet','m'=>'Stok','r'=>'Şablonlar','b'=>'Baskılar','s'=>'Satışlar','g'=>'Giderler','p'=>'Site ürünleri','y'=>'Yazılar','l'=>'Linkler','v'=>'Reels'];
 function ek_nav($t){
-  $o=''; foreach(['o'=>'Özet','m'=>'Stok','r'=>'Şablonlar','b'=>'Baskılar','s'=>'Satışlar','g'=>'Giderler','p'=>'Site ürünleri','y'=>'Yazılar','l'=>'Linkler','v'=>'Reels'] as $k=>$v) $o.='<a href="?t='.$k.'"'.($t===$k?' class="on"':'').'>'.$v.'</a>';
+  $o=''; foreach(EK_TABS as $k=>$v) $o.='<a href="?t='.$k.'"'.($t===$k?' class="on"':'').'>'.$v.'</a>';
+  return $o;
+}
+/* Telefon görünümü: alt menü (en sık kullanılan 4 sekme + "Daha fazla") ve "Daha fazla" paneli */
+function ek_ic($n){
+  static $I=[
+    'o'=>'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    's'=>'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
+    'b'=>'<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 8h16M10 8v3l2 2 2-2V8M8 17.5h8"/>',
+    'm'=>'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>',
+    'r'=>'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    'g'=>'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
+    'p'=>'<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    'y'=>'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+    'l'=>'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+    'v'=>'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>',
+    'more'=>'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    'dl'=>'<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>',
+    'site'=>'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
+    'out'=>'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l4-4-4-4M14 12H4"/>',
+  ];
+  return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'.($I[$n]??'').'</svg>';
+}
+function ek_bnav($t){
+  $main=['o'=>'Özet','s'=>'Satış','b'=>'Baskı','m'=>'Stok'];
+  $o='<nav class="bnav" aria-label="Alt menü">';
+  foreach($main as $k=>$v) $o.='<a href="?t='.$k.'"'.($t===$k?' class="on" aria-current="page"':'').'>'.ek_ic($k).'<span>'.$v.'</span></a>';
+  $o.='<button type="button" class="bmore'.(isset($main[$t])?'':' on').'" data-sheet="more">'.ek_ic('more').'<span>'.(isset($main[$t])?'Daha fazla':h(EK_TABS[$t]??'Daha fazla')).'</span></button></nav>';
+  $o.='<dialog class="sheet" id="more" aria-label="Tüm bölümler"><header><b>Bölümler</b><button type="button" class="sx" data-close aria-label="Kapat">×</button></header><div class="tiles">';
+  foreach(EK_TABS as $k=>$v) $o.='<a href="?t='.$k.'"'.($t===$k?' class="on"':'').'>'.ek_ic($k).'<span>'.$v.'</span></a>';
+  $o.='<a href="?yedek=1" class="yb-link">'.ek_ic('dl').'<span>Yedek indir</span></a><a href="./">'.ek_ic('site').'<span>Siteyi gör</span></a><a href="?out=1">'.ek_ic('out').'<span>Çıkış yap</span></a></div></dialog>';
   return $o;
 }
 function ek_page($t,$db,$C,$S,$watt,$kwh,$mats,$today){
@@ -407,7 +438,7 @@ function ek_gider($db,$C,$today){
 <label class="lbl full">Not<textarea name="notes" rows="2"></textarea></label>
 <button>Gideri kaydet</button></form></details>
 <p class="hint">Filament alışlarını buraya değil, Stok sekmesindeki "Alış kaydet" bölümüne girin. Filament maliyeti baskıların maliyetine zaten dahil olduğu için burada ikinci kez sayılmamalı.</p>
-<div class="x"><table><tr><th>Tarih</th><th>Gider</th><th>Tür</th><th>Tutar</th><th></th></tr>
+<div class="x"><table data-m="1" data-v="3" data-d="0"><tr><th>Tarih</th><th>Gider</th><th>Tür</th><th>Tutar</th><th></th></tr>
 <?php foreach($rows as $x): ?><tr><td class="nowrap"><?=day($x['spent_on'])?></td><td><b><?=h($x['title'])?></b><?=$x['notes']?'<br><small>'.h($x['notes']).'</small>':''?></td><td><?=h($x['category'])?></td><td class="nowrap"><?=tl($x['amount'])?></td>
 <td class="act"><form method="post"><?=$C?><input type="hidden" name="id" value="<?=$x['id']?>"><button class="lnk neg" name="a" value="gdel" onclick="return confirm('Bu gider silinsin mi?')">Sil</button></form></td></tr>
 <?php endforeach; if(!$rows): ?><tr><td colspan="5" class="empty"><?=h(plabel())?> için kayıtlı gider yok.</td></tr><?php endif; ?></table></div>
@@ -429,7 +460,7 @@ function ek_stok($db,$C,$mats,$matOpts,$today){
 <label class="lbl full">Not<input name="notes" placeholder="satıcı, kampanya..."></label>
 <button>Alışı kaydet</button></form></details>
 <?php if($buys): ?><h2 class="st">Son alışlar</h2>
-<div class="x"><table><tr><th>Tarih</th><th>Malzeme</th><th>Miktar</th><th>Tutar</th><th></th></tr>
+<div class="x"><table data-m="1" data-v="3" data-d="0"><tr><th>Tarih</th><th>Malzeme</th><th>Miktar</th><th>Tutar</th><th></th></tr>
 <?php foreach($buys as $x): ?><tr><td class="nowrap"><?=day($x['bought_on'])?></td><td><b><?=h($x['name'])?></b><?=$x['notes']?'<br><small>'.h($x['notes']).'</small>':''?></td><td class="nowrap"><?=q($x['qty'])?></td><td class="nowrap"><?=$x['price']>0?tl($x['price']):'—'?></td>
 <td class="act"><form method="post"><?=$C?><input type="hidden" name="id" value="<?=$x['id']?>"><button class="lnk neg" name="a" value="buydel" onclick="return confirm('Alış kaydı silinsin mi? Stok miktarı değişmez.')">Sil</button></form></td></tr><?php endforeach; ?>
 </table></div><?php endif; ?>

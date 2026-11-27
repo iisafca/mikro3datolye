@@ -83,7 +83,7 @@ function link_page($db,$C,$S){
 </style>
 <p class="hint">Bu düğmeler ürünlerle gönderilen QR kodun açtığı <a href="/linkler" target="_blank" rel="noopener">mikro3datolye.com.tr/linkler</a> sayfasında görünür. QR kod hep aynı adrese gider; burada ne değiştirirseniz etiketleri yeniden basmanız gerekmez. Sayfa Google'a kapalıdır, sitenin menüsünde de yoktur.</p>
 <details class="add"<?=$ls?'':' open'?>><summary>+ Yeni bağlantı</summary><?=link_form($C,null)?></details>
-<div class="x"><table><tr><th>Sıra</th><th>Bağlantı</th><th>Durum</th><th></th></tr>
+<div class="x"><table data-m="1" data-v="2"><tr><th>Sıra</th><th>Bağlantı</th><th>Durum</th><th></th></tr>
 <?php foreach($ls as $i=>$l): ?><tr<?=$l['active']?'':' class="lk-off"'?>>
 <td class="nowrap"><form method="post" class="inl"><?=$C?><input type="hidden" name="id" value="<?=(int)$l['id']?>"><button class="alt" name="a" value="lup"<?=$i?'':' disabled'?> aria-label="Yukarı taşı">↑</button><button class="alt" name="a" value="ldown"<?=$i<$n-1?'':' disabled'?> aria-label="Aşağı taşı">↓</button></form></td>
 <td><span class="lk-ic <?=h($l['color'])?>"><?=lk_icon($l['icon'])?></span><b><?=h($l['title'])?></b><?=$l['subtitle']!==''?' · <small>'.h($l['subtitle']).'</small>':''?><br><small class="lk-url"><a href="<?=h($l['url'])?>" target="_blank" rel="noopener"><?=h($l['url'])?></a></small></td>

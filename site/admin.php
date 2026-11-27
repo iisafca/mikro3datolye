@@ -303,17 +303,18 @@ if($ok){
 }
 $today=date('Y-m-d');
 $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
-?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Atölye paneli</title><link rel="stylesheet" href="style.css?v=8">
+?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Atölye paneli</title><link rel="stylesheet" href="style.css?v=9">
 <link rel="manifest" href="admin-manifest.json"><meta name="theme-color" content="#1b1931">
 <link rel="icon" type="image/png" href="app-icon.php?s=192&amp;v=2"><link rel="apple-touch-icon" href="app-icon.php?s=180&amp;v=2">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Atölye">
-</head><body><main class="wrap" style="padding:20px 20px 60px">
+</head><body<?=$ok?' class="in"':''?>><main class="wrap" style="padding:20px 20px 60px">
 <?php if(!$ok): ?><h1>Yönetim girişi</h1><?php if($msg)echo '<p class="msg">'.h($msg).'</p>'; ?>
 <form method="post" class="row" style="max-width:360px;grid-template-columns:1fr"><input type="password" name="pass" placeholder="Şifre" required autofocus autocomplete="current-password">
 <label class="ck"><input type="checkbox" name="keep" value="1" checked> Bu cihazda açık kalsın (<?=KEEP_DAYS?> gün)</label><button name="login" value="1">Giriş yap</button></form>
 <?php else: ?>
-<h1>Atölye paneli</h1>
+<h1 class="ptitle"><span class="d">Atölye paneli</span><span class="m"><?=h(EK_TABS[$t]??'Atölye paneli')?></span></h1>
+<?=ek_bnav($t)?>
 <nav class="tabs"><?=ek_nav($t)?><span class="sp"></span><a href="?yedek=1" class="yb-link">Yedek indir</a><a href="./">Siteyi gör</a><a href="?out=1">Çıkış yap</a></nav>
 <?php if($msg)echo '<p class="msg">'.h($msg).'</p>';
   $lb=$S['last_backup']??''; $lbd=$lb?(int)floor((time()-strtotime($lb))/86400):null;
@@ -339,7 +340,7 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <label class="lbl">Makara / paket miktarı<input name="pack_size" inputmode="decimal" value="1000"></label>
 <button>Malzeme ekle</button></form></details>
 <datalist id="kinds"><option value="Filament"><option value="Reçine"><option value="Vida / Somun"><option value="Mıknatıs"><option value="Ambalaj"><option value="Boya"><option value="Diğer"></datalist>
-<div class="x"><table><tr><th>Malzeme</th><th>Kalan</th><th>Birim maliyet</th><th>Stok ekle / düş</th><th></th></tr>
+<div class="x"><table data-m="0" data-v="1"><tr><th>Malzeme</th><th>Kalan</th><th>Birim maliyet</th><th>Stok ekle / düş</th><th></th></tr>
 <?php foreach($mats as $m): $lo=$m['qty']<=$m['min_qty']; $pct=$m['pack_size']>0?min(100,$m['qty']/$m['pack_size']*100):0; ?>
 <tr><td><?=sw($m['hex'])?><b><?=h($m['name'])?></b><br><small><?=h($m['kind'])?><?=$m['color']?' · '.h($m['color']):''?></small></td>
 <td class="nowrap<?=$lo?' low':''?>"><?=q($m['qty'])?> <?=h($m['unit'])?><?=$lo?' · azaldı':''?><span class="bar"><i style="width:<?=round($pct)?>%"></i></span><small>uyarı: <?=q($m['min_qty'])?></small></td>
@@ -399,7 +400,7 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <label class="lbl full">Not<textarea name="notes" rows="2"></textarea></label>
 <button>Satışı kaydet</button></form></details>
 <p><a href="?t=s&amp;ay=<?=h($ay)?>&amp;csv=satis">Excel'e aktar (CSV) · <?=h(plabel())?></a></p>
-<div class="x"><table><tr><th>Tarih</th><th>Ürün</th><th>Kanal</th><th>Adet</th><th>Tutar</th><th>Kesinti</th><th>Net</th><th>Kâr</th><th></th></tr>
+<div class="x"><table data-m="1" data-v="4" data-d="0"><tr><th>Tarih</th><th>Ürün</th><th>Kanal</th><th>Adet</th><th>Tutar</th><th>Kesinti</th><th>Net</th><th>Kâr</th><th></th></tr>
 <?php foreach($sales as $s): $tut=$s['qty']*$s['unit_price']; $kes=$s['fee']+$s['shipping']; $nt=$tut-$kes; $k=$nt-$s['qty']*$s['unit_cost']; ?>
 <tr><td class="nowrap"><?=day($s['sold_on'])?></td><td><b><?=h($s['title'])?></b><?=$sbadge($s)?><?=ek_sale_info($s)?><?=$s['customer']?'<br><small>'.h($s['customer']).'</small>':''?><?=$s['notes']?'<br><small>'.h($s['notes']).'</small>':''?></td>
 <td><?=h($s['channel'])?></td><td><?=(int)$s['qty']?><?=$s['qty']>1?'<br><small>× '.tl($s['unit_price']).'</small>':''?></td><td class="nowrap"><?=tl($tut)?></td><td class="nowrap"><?=$kes>0?tl($kes):'—'?></td><td class="nowrap"><?=tl($nt)?></td>
@@ -417,12 +418,18 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <?php endforeach; if(!$sales): ?><tr><td colspan="9" class="empty"><?=h(plabel())?> için kayıtlı satış yok.</td></tr><?php endif; ?></table></div>
 
 <?php else: /* ================= ÜRÜNLER (sitede görünenler) ================= */ ?>
+<details class="add"><summary>+ Yeni ürün ekle</summary>
 <form method="post" enctype="multipart/form-data" class="row"><?=$C?><input type="hidden" name="a" value="padd">
-<input name="name" placeholder="Ürün adı" required><input name="category" placeholder="Kategori"><input name="price" inputmode="decimal" placeholder="Fiyat (₺)" required>
-<input name="shopier_url" placeholder="Shopier ürün linki (https://...)"><input type="file" name="image" accept="image/jpeg,image/png,image/webp"><input name="image_url" placeholder="ya da fotoğraf linki (https://...)">
-<textarea name="description" placeholder="Açıklama: ölçü, malzeme, kişiselleştirme seçenekleri (ürün sayfasında görünür)" rows="3"></textarea><button>Ürün ekle</button></form>
+<label class="lbl">Ürün adı<input name="name" required placeholder="örn. Ledli İsimlik"></label>
+<label class="lbl">Kategori<input name="category" placeholder="örn. Ev Dekorasyon"></label>
+<label class="lbl">Fiyat (₺)<input name="price" inputmode="decimal" required placeholder="0"></label>
+<label class="lbl">Shopier ürün linki<input name="shopier_url" placeholder="https://..."></label>
+<label class="lbl">Fotoğraf<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+<label class="lbl">ya da fotoğraf linki<input name="image_url" placeholder="https://..."></label>
+<label class="lbl full">Açıklama (ürün sayfasında görünür)<textarea name="description" placeholder="Ölçü, malzeme, kişiselleştirme seçenekleri" rows="3"></textarea></label>
+<button>Ürün ekle</button></form></details>
 <p class="hint">Yayındaki her ürünün kendi sayfası olur (örn. mikro3datolye.com.tr/urun/12-isimli-anahtarlik) ve Google'a otomatik bildirilir. Açıklamayı birkaç cümleyle, müşterinin arayacağı kelimelerle yazın.</p>
-<div class="x"><table><tr><th>Ürün</th><th>Fiyat</th><th>Durum</th><th></th></tr>
+<div class="x"><table data-m="0" data-v="1"><tr><th>Ürün</th><th>Fiyat</th><th>Durum</th><th></th></tr>
 <?php foreach($db->query("SELECT * FROM products ORDER BY id DESC") as $p): ?><tr><td><?=h($p['name'])?><br><small><?=h($p['category'])?></small></td><td><?=tl($p['price'])?></td>
 <td><?=$p['active']?'Yayında<br><small><a href="'.h(urunUrl($p)).'" target="_blank" rel="noopener">Sayfayı gör</a></small>':'Gizli'?></td>
 <td class="act"><details class="ed"><summary>Düzenle</summary><form method="post" enctype="multipart/form-data" class="row"><?=$C?><input type="hidden" name="a" value="pedit"><input type="hidden" name="id" value="<?=$p['id']?>">
@@ -482,6 +489,79 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
     }
     f.addEventListener('input',calc); f.addEventListener('change',calc); calc();
   });
+  /* ---------- Telefon düzeni ---------- */
+  var phone=window.matchMedia('(max-width:640px)');
+  // Alttan açılan panel: içine taşınan öğeler kapanınca yerlerine geri döner (formlar çalışmaya devam eder)
+  var sheet=null, back=[];
+  function sheetEl(){
+    if(sheet) return sheet;
+    sheet=document.createElement('dialog'); sheet.className='sheet';
+    sheet.innerHTML='<header><b></b><button type="button" class="sx" data-close aria-label="Kapat">×</button></header><div class="sbody"></div>';
+    document.body.appendChild(sheet);
+    // Panel hangi yolla kapanırsa kapansın (×, dışına dokunma, geri tuşu) içerik yerine döner
+    new MutationObserver(function(){ if(!sheet.open) restore(); }).observe(sheet,{attributes:true,attributeFilter:['open']});
+    return sheet;
+  }
+  function shut(d){ d.close(); if(d===sheet) restore(); }
+  function restore(){ back.reverse().forEach(function(b){ b.home.insertBefore(b.node,b.before&&b.before.parentNode===b.home?b.before:null); }); back=[]; if(sheet) sheet.querySelector('.sbody').innerHTML=''; }
+  function take(node,into){ back.push({node:node,home:node.parentNode,before:node.nextSibling}); into.appendChild(node); }
+  function openSheet(title,fill){
+    var d=sheetEl(); if(d.open) d.close(); restore();
+    d.querySelector('header b').textContent=title; fill(d.querySelector('.sbody'));
+    d.showModal(); d.scrollTop=0;
+  }
+  document.addEventListener('click',function(e){
+    var c=e.target.closest('[data-close]'); if(c){ shut(c.closest('dialog')); return; }
+    var o=e.target.closest('[data-sheet]'); if(o){ var d=document.getElementById(o.dataset.sheet); if(d) d.showModal(); return; }
+    if(e.target.tagName==='DIALOG') shut(e.target);   // panelin dışına dokununca kapanır
+  });
+  // Listeler: telefonda her kayıt tek satır; dokununca ayrıntı ve işlemler alttan açılır
+  document.querySelectorAll('.x table[data-m]').forEach(function(tb){
+    var hs=[].map.call(tb.rows[0].cells,function(c){ return c.textContent.trim(); });
+    var M=+tb.dataset.m, V=+tb.dataset.v, D=tb.dataset.d!==undefined?+tb.dataset.d:-1;
+    [].forEach.call(tb.rows,function(r,ri){
+      if(!ri||r.cells.length<2) return;
+      r.classList.add('cr'); r.cells[M].classList.add('cm'); if(r.cells[V]) r.cells[V].classList.add('cv'); if(D>-1&&r.cells[D]) r.cells[D].classList.add('cd');
+      r.addEventListener('click',function(e){
+        if(!phone.matches||e.target.closest('a,button,input,select,textarea,summary,label')) return;
+        var tb0=r.cells[M].querySelector('b');
+        openSheet((tb0||r.cells[M]).textContent.replace(/\s+/g,' ').trim(),function(b){
+          var top=document.createElement('div'); top.className='sv'; top.innerHTML='<small>'+hs[M]+'</small>'; var tm=document.createElement('div'); top.appendChild(tm);
+          [].forEach.call(r.cells[M].childNodes,function(n){ tm.appendChild(n.cloneNode(true)); }); b.appendChild(top);
+          var acts=null;
+          [].forEach.call(r.cells,function(td,i){
+            if(i===M) return;
+            if(td.classList.contains('act')){ acts=td; return; }
+            var row=document.createElement('div'); row.className='sv'; row.innerHTML='<small>'+(hs[i]||'')+'</small>';
+            var box=document.createElement('div'); row.appendChild(box); b.appendChild(row);
+            // Form içeren hücre taşınır (form çalışsın), diğerleri kopyalanır (arkadaki satır bozulmasın)
+            if(td.querySelector('form')) [].slice.call(td.childNodes).forEach(function(n){ take(n,box); });
+            else [].forEach.call(td.childNodes,function(n){ box.appendChild(n.cloneNode(true)); });
+          });
+          if(acts){ var a=document.createElement('div'); a.className='sa'; b.appendChild(a); [].slice.call(acts.childNodes).forEach(function(n){ take(n,a); }); }
+        });
+      });
+    });
+    // Arama: 8'den fazla kayıt varsa listenin üstünde
+    if(tb.rows.length>9){
+      var s=document.createElement('input'); s.type='search'; s.className='srch'; s.placeholder='Listede ara…'; s.setAttribute('aria-label','Listede ara');
+      tb.closest('.x').before(s);
+      s.addEventListener('input',function(){ var q=s.value.toLocaleLowerCase('tr'); [].forEach.call(tb.rows,function(r,ri){ if(ri) r.hidden=q!==''&&r.textContent.toLocaleLowerCase('tr').indexOf(q)<0; }); });
+    }
+  });
+  // "+" düğmesi: sekmedeki ilk "+ ..." ekleme formunu alttan açar
+  var add=[].find.call(document.querySelectorAll('main details.add'),function(d){ return /^\s*\+/.test(d.querySelector('summary').textContent); });
+  if(add){
+    add.classList.add('fab-src');
+    var title=add.querySelector('summary').textContent.replace(/^\s*\+\s*/,'').replace(/\s*\(.*$/,'');
+    var fab=document.createElement('button'); fab.type='button'; fab.className='fab'; fab.textContent='+'; fab.setAttribute('aria-label',title);
+    document.body.appendChild(fab);
+    fab.addEventListener('click',function(){ openSheet(title,function(b){ [].slice.call(add.children).forEach(function(n){ if(n.tagName!=='SUMMARY') take(n,b); }); }); });
+  }
+  // Kayıt mesajı: telefonda altta birkaç saniye görünür
+  var m=document.querySelector('main .msg:not(.warn)');
+  if(m&&phone.matches){ m.classList.add('toast'); setTimeout(function(){ m.classList.add('gone'); },4500); m.addEventListener('click',function(){ m.classList.add('gone'); }); }
+
   // Satış formu: baskı seçilince ad, fiyat ve maliyeti doldurur
   var s=document.getElementById('sform');
   if(s){

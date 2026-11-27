@@ -85,7 +85,7 @@ function yazi_page($db,$C){
 <div class="cards"><div><small>Yayında</small><b><?=$yay?></b></div><div><small>Taslak</small><b><?=count($ys)-$yay?></b></div></div>
 <p class="hint">Yayındaki yazılar <a href="/rehber" target="_blank" rel="noopener">mikro3datolye.com.tr/rehber</a> sayfasında listelenir, site haritasına otomatik eklenir ve sitenin menüsünde "Rehber" bağlantısı görünür. İçerik planı ve hedef kelimeler için <b>icerik-plani.md</b> dosyasına bakın.</p>
 <details class="add"<?=$ys?'':' open'?>><summary>+ Yeni yazı</summary><?=yazi_form($C,null)?></details>
-<div class="x"><table><tr><th>Yazı</th><th>Tarih</th><th>Durum</th><th></th></tr>
+<div class="x"><table data-m="0" data-v="2"><tr><th>Yazı</th><th>Tarih</th><th>Durum</th><th></th></tr>
 <?php foreach($ys as $y): ?><tr><td><b><?=h($y['title'])?></b><br><small>/rehber/<?=h($y['slug'])?> · <?=yaziSure($y['body'])?> dk okuma<?=$y['description']===''?' · <span class="neg">Google açıklaması yok</span>':''?></small></td>
 <td class="nowrap"><?=$y['published_on']?day($y['published_on']):'—'?></td>
 <td><?=$y['published']?'Yayında<br><small><a href="'.h(yaziUrl($y)).'" target="_blank" rel="noopener">Sayfayı gör</a></small>':'Taslak<br><small><a href="/rehber.php?s='.h(rawurlencode($y['slug'])).'&amp;onizle=1" target="_blank" rel="noopener">Önizle</a></small>'?></td>
