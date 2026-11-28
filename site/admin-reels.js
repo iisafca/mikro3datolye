@@ -4,10 +4,11 @@
   'use strict';
   var cv=document.getElementById('cv'); if(!cv) return;
   var W=1080,H=1920, ctx=cv.getContext('2d'), vid=document.getElementById('vid');
+  if(cv.parentNode && vid) cv.parentNode.insertBefore(vid,cv);   // video tuvalin arkasında durur: Android Chrome görünmeyen videoyu durdurmasın
   var $=function(id){ return document.getElementById(id); };
   var S={loaded:false,start:0,end:0,dur:0,speed:1,fit:'cover',zoom:1,posY:50,hookDur:3,endDur:2.5};
   var playing=false, rendering=false, phase='video', endStart=0, url=null, outBlob=null, outExt='mp4', outName='', rec=null;
-  var actx=null, asrc=null, adest=null;
+  var actx=null, asrc=null, adest=null, wake=null, aborted='', lastCT=-1, lastMove=0;
   var C={bg:'#121028',deep:'#0d0b22',ink:'#e4dfff',cream:'#ffe7ba',sun:'#ffc531',cyan:'#53dffc',pink:'#ff4f7b',dark:'#1b1931'};
   var DISP='"Barlow Condensed","Arial Narrow",sans-serif', BODY='"Plus Jakarta Sans",sans-serif';
   var fmt=function(x,d){ return (+x).toLocaleString('tr-TR',{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d}); };
@@ -104,7 +105,12 @@
 
   /* ---------- Oynatma ve oluşturma döngüsü ---------- */
   function seekStart(){ phase='video'; vid.currentTime=S.start; if(playing||rendering) vid.play().catch(function(){}); }
-  function tick(now){
+  var lastTick=0;
+  function tick(now){ step(now); requestAnimationFrame(tick); }
+  /* Oluştururken tarayıcı kare çizmeyi yavaşlatırsa (güç tasarrufu vb.) bu zamanlayıcı çizmeye devam eder; kayıt kısa çıkmaz. */
+  setInterval(function(){ var n=performance.now(); if(rendering && n-lastTick>45) step(n); },33);
+  function step(now){
+    lastTick=now;
     if(S.loaded && (playing||rendering)){
       if(phase==='video' && (vid.currentTime>=S.end-0.03 || vid.ended)){
         vid.pause();
@@ -113,9 +119,14 @@
       } else if(phase==='end' && now-endStart>=S.endDur*1000){
         if(rendering) finish(); else seekStart();
       }
+      if(rendering && phase==='video'){
+        if(vid.currentTime!==lastCT){ lastCT=vid.currentTime; lastMove=now; }
+        else if(now-lastMove>4000) finish('Video oynatılırken takıldı.');
+        else if(vid.paused && now-lastMove>800) vid.play().catch(function(){});
+      }
       if(rendering) $('progI').style.width=(Math.min(1,outT(now)/total())*100).toFixed(1)+'%';
     }
-    draw(now); requestAnimationFrame(tick);
+    draw(now);
   }
 
   /* ---------- Video seçme ---------- */
@@ -198,24 +209,43 @@
     rec.ondataavailable=function(e){ if(e.data&&e.data.size) chunks.push(e.data); };
     rec.onstop=function(){ outBlob=new Blob(chunks,{type:mime.split(';')[0]}); done(); };
     vid.playbackRate=S.speed; phase='video'; await waitSeek(S.start);
-    rec.start(250);
+    aborted=''; lastCT=-1; lastMove=performance.now();
+    try{ if(navigator.wakeLock) wake=await navigator.wakeLock.request('screen'); }catch(e){ wake=null; }
+    rec.start();
     try{ await vid.play(); }catch(e){ rendering=false; rec.stop(); $('rmsg').innerHTML='<span class="neg">Video oynatılamadı. Tekrar deneyin.</span>'; }
   });
-  function finish(){ rendering=false; vid.pause(); vid.muted=true; if(rec&&rec.state!=='inactive') rec.stop(); }
+  function finish(why){ if(why) aborted=why; rendering=false; vid.pause(); vid.muted=true; if(wake){ try{ wake.release(); }catch(e){} wake=null; } if(rec&&rec.state!=='inactive') rec.stop(); }
+  document.addEventListener('visibilitychange',function(){ if(document.hidden && rendering) finish('Oluşturma sırasında ekrandan çıkıldı ya da ekran kapandı.'); });
   function slug(s){ return (s||'urun').toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g,function(c){ return {'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u'}[c]; }).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'urun'; }
   function done(){
     lockIds.forEach(function(id){ $(id).disabled=!S.loaded&&id!=='file'; });
     $('prog').hidden=true; phase='video'; vid.currentTime=S.start;
+    if(aborted){ $('rmsg').innerHTML='<span class="neg">Kayıt yarıda kaldı. '+aborted+' Tekrar oluşturun ve bitene kadar bu sayfada kalın.</span>'; $('result').hidden=true; return; }
     if(!outBlob||!outBlob.size){ $('rmsg').innerHTML='<span class="neg">Kayıt boş çıktı. Tekrar deneyin.</span>'; return; }
     outName='mikro3d-reels-'+slug(val('pname'))+'.'+outExt;
     var o=$('out'); if(o.dataset.u) URL.revokeObjectURL(o.dataset.u); o.dataset.u=URL.createObjectURL(outBlob); o.src=o.dataset.u;
     $('result').hidden=false; $('rmsg').textContent='Reels hazır.';
     $('outInfo').textContent='Hazır · '+fmt(total())+' sn · '+fmt(outBlob.size/1048576)+' MB · '+outExt.toUpperCase();
+    checkDur(o,total());
     var f=new File([outBlob],outName,{type:outBlob.type}), canShare=!!(navigator.canShare&&navigator.canShare({files:[f]}));
     $('share').hidden=!canShare;
     $('saveMsg').innerHTML=outExt==='mp4'
       ?(canShare?'<b>Paylaş</b> ile doğrudan Instagram\'a gönderebilir ya da kaydedip + → Reels ile yükleyebilirsiniz.':'Kaydettikten sonra Instagram\'da + → Reels ile yükleyin.')
       :'<span class="neg">Bu tarayıcı yalnızca WEBM üretebildi; Instagram bunu kabul etmeyebilir.</span> Güncel Chrome ya da telefonda Safari MP4 üretir.';
+  }
+  /* Kaydedilen dosyanın gerçek süresini okur; beklenenden kısaysa uyarır. */
+  function checkDur(o,want){
+    var shown=false, rep=function(d){
+      if(shown||!isFinite(d)||d<=0) return; shown=true;
+      $('outInfo').textContent='Hazır · '+fmt(d)+' sn · '+fmt(outBlob.size/1048576)+' MB · '+outExt.toUpperCase();
+      if(d<want-1){ $('outInfo').className='neg'; $('saveMsg').innerHTML='<span class="neg">Dosya '+fmt(d)+' sn çıktı, '+fmt(want)+' sn olmalıydı.</span> Tekrar oluşturun; bitene kadar ekranı açık tutup bu sayfada kalın.'; }
+      else $('outInfo').className='pos';
+    };
+    o.onloadedmetadata=function(){
+      if(isFinite(o.duration)&&o.duration>0){ rep(o.duration); return; }
+      o.ontimeupdate=function(){ o.ontimeupdate=null; rep(o.duration); o.currentTime=0; };
+      o.currentTime=1e6;   // süresi yazılmamış dosyada sonuna gidip gerçek süreyi bulur
+    };
   }
   $('again').addEventListener('click',function(){ $('render').click(); });
   $('save').addEventListener('click',function(){
