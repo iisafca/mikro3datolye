@@ -23,7 +23,7 @@ $noteLines = array_values(array_filter(array_map('trim', explode("\n", $note)), 
 <link rel="apple-touch-icon" href="/app-icon.php?s=180&amp;v=2">
 <script>(function(){var d=document.documentElement,K="m3d_tema",s=null;try{s=localStorage.getItem(K)}catch(e){}if(s==="light"||s==="dark")d.setAttribute("data-theme",s)})();</script>
 <link rel="preload" href="/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=10">
+<link rel="stylesheet" href="/site.css?v=12">
 <style>
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .lk{flex:1;width:100%;max-width:480px;margin:0 auto;padding:48px 16px 32px;text-align:center}

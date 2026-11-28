@@ -105,6 +105,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .pola:hover{transform:rotate(0) scale(1.02);z-index:3}
 .float-badge{position:absolute;right:4%;top:0;z-index:4;transform:rotate(12deg)}
 .float-badge .tag{font-size:.82rem;padding:8px 14px;border-radius:99px;box-shadow:4px 4px 0 var(--s-deep)}
+/* Üst bölümdeki ürün fotoğrafları yavaşça süzülür; fareyle üstüne gelince düzelip öne çıkar. */
+@keyframes floatA{0%,100%{translate:0 0}50%{translate:0 -14px}}
+@keyframes floatB{0%,100%{translate:0 0}50%{translate:0 12px}}
+@keyframes bob{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -8px;rotate:-5deg}}
+.hero-art .p1{animation:floatA 6s ease-in-out infinite}
+.hero-art .p2{animation:floatB 7s ease-in-out -2.5s infinite}
+.float-badge{animation:bob 4.5s ease-in-out infinite}
+.hero-art .pola{transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+@media(hover:hover){.hero-art .pola:hover{transform:rotate(0) scale(1.05);z-index:3;animation-play-state:paused;box-shadow:14px 14px 0 var(--s-deep)}}
 
 /* Kayan şerit */
 .marquee{position:relative;z-index:5;background:var(--sun);color:var(--on-sun);padding:12px 0;transform:rotate(-1deg) scale(1.03);box-shadow:0 6px 0 var(--s-deep);overflow:hidden;user-select:none}
@@ -412,6 +421,7 @@ footer>.wrap>.copy:only-of-type{border-top:1px solid var(--rule);padding-top:18p
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .marquee .track{animation:none}
+  .hero-art .pola,.float-badge{animation:none}
   .js .rv{opacity:1;translate:none;transition:none}
   .pic img,.cat-tile img{transition:none}
 }
