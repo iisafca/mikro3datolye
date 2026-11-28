@@ -759,5 +759,5 @@ function ek_reels($db){
 </div>
 </div>
 <video id="vid" class="rl-vid" playsinline muted preload="auto"></video>
-<script src="admin-reels.js?v=2" defer></script>
+<script src="admin-reels.js?v=3" defer></script>
 <?php }

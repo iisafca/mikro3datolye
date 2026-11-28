@@ -181,6 +181,89 @@
     if(phase==='end'||vid.currentTime<S.start||vid.currentTime>=S.end-0.05) seekStart(); else vid.play().catch(function(){});
   });
 
+
+  /* ---------- MP4 düzeltme ----------
+     Chrome MediaRecorder MP4'ü parçalı (fMP4) yazar ve başlıktaki süre yanlıştır. Galeri ve Instagram yalnız ilk parçayı
+     (~3 sn) görebilir. Bu işlev parçaları tek bir normal MP4'te birleştirir (örnek tabloları baştaki moov içinde). */
+  function fixMp4(buf){
+    var u=new Uint8Array(buf), dv=new DataView(buf);
+    function boxes(s,e){ var r=[],o=s; while(o+8<=e){ var sz=dv.getUint32(o),h=8; var t=String.fromCharCode(u[o+4],u[o+5],u[o+6],u[o+7]);
+      if(sz===1){ sz=dv.getUint32(o+8)*4294967296+dv.getUint32(o+12); h=16; } else if(sz===0) sz=e-o;
+      if(sz<h||o+sz>e) break; r.push({t:t,o:o,s:o+h,e:o+sz}); o+=sz; } return r; }
+    function kids(b){ return boxes(b.s,b.e); }
+    function find(l,t){ for(var i=0;i<l.length;i++) if(l[i].t===t) return l[i]; return null; }
+    var top=boxes(0,u.length), moov=find(top,'moov'); if(!moov||!find(top,'moof')) return null;
+    var mk=kids(moov), mvhd=find(mk,'mvhd'), trex={}, T={}, chunks=[];
+    var mvex=find(mk,'mvex'); if(mvex) kids(mvex).forEach(function(b){ if(b.t==='trex'){ var p=b.s+4; trex[dv.getUint32(p)]={dur:dv.getUint32(p+8),size:dv.getUint32(p+12),fl:dv.getUint32(p+16)}; } });
+    mk.forEach(function(b){ if(b.t!=='trak') return;
+      var tk=kids(b), tkhd=find(tk,'tkhd'), mdia=find(tk,'mdia'), md=kids(mdia), mdhd=find(md,'mdhd'), hdlr=find(md,'hdlr'), minf=find(md,'minf');
+      var mi=kids(minf), stbl=find(mi,'stbl'), stsd=stbl&&find(kids(stbl),'stsd'); if(!tkhd||!mdhd||!stsd) return;
+      var id=dv.getUint32(tkhd.s+(u[tkhd.s]?20:12));
+      T[id]={tkhd:tkhd,mdhd:mdhd,hdlr:hdlr,mi:mi,stsd:stsd,ts:dv.getUint32(mdhd.s+(u[mdhd.s]?20:12)),
+        vide:!!hdlr&&String.fromCharCode(u[hdlr.s+8],u[hdlr.s+9],u[hdlr.s+10],u[hdlr.s+11])==='vide',smp:[]}; });
+    top.forEach(function(mf){ if(mf.t!=='moof') return;
+      kids(mf).forEach(function(tf){ if(tf.t!=='traf') return;
+        var tl=kids(tf), hd=find(tl,'tfhd'); if(!hd) return;
+        var f=dv.getUint32(hd.s)&0xffffff, id=dv.getUint32(hd.s+4), p=hd.s+8, tr=T[id], d=trex[id]||{dur:0,size:0,fl:0}, base=mf.o;
+        if(!tr) return;
+        var ddur=d.dur, dsize=d.size, dfl=d.fl;
+        if(f&1){ base=dv.getUint32(p)*4294967296+dv.getUint32(p+4); p+=8; } if(f&2) p+=4;
+        if(f&8){ ddur=dv.getUint32(p); p+=4; } if(f&0x10){ dsize=dv.getUint32(p); p+=4; } if(f&0x20){ dfl=dv.getUint32(p); p+=4; }
+        var pos=base;
+        tl.forEach(function(rn){ if(rn.t!=='trun') return;
+          var g=dv.getUint32(rn.s)&0xffffff, n=dv.getUint32(rn.s+4), q=rn.s+8, first=null, list=[];
+          if(g&1){ pos=base+dv.getInt32(q); q+=4; } if(g&4){ first=dv.getUint32(q); q+=4; }
+          for(var i=0;i<n;i++){
+            var du=ddur,sz=dsize,fl=(i===0&&first!==null)?first:dfl,ct=0;
+            if(g&0x100){ du=dv.getUint32(q); q+=4; } if(g&0x200){ sz=dv.getUint32(q); q+=4; }
+            if(g&0x400){ fl=dv.getUint32(q); q+=4; } if(g&0x800){ ct=dv.getInt32(q); q+=4; }
+            if(pos+sz>u.length) return;
+            list.push({pos:pos,size:sz,dur:du,sync:!(fl&0x10000),ct:ct}); pos+=sz;
+          }
+          if(list.length){ chunks.push({id:id,list:list}); Array.prototype.push.apply(tr.smp,list); }
+        });
+      });
+    });
+    var ids=Object.keys(T).filter(function(k){ return T[k].smp.length; }); if(!ids.length) return null;
+    function n32(x){ return [x>>>24&255,x>>>16&255,x>>>8&255,x&255]; }
+    function cat(parts){ var len=0; parts.forEach(function(p){ len+=p.length; }); var o=new Uint8Array(len),k=0; parts.forEach(function(p){ o.set(p,k); k+=p.length; }); return o; }
+    function box(t,parts){ var body=cat(parts.map(function(p){ return p instanceof Uint8Array?p:new Uint8Array(p); })); var h=new Uint8Array(8); h.set(n32(body.length+8)); for(var i=0;i<4;i++) h[4+i]=t.charCodeAt(i); return cat([h,body]); }
+    function full(t,v,fl,arr){ return box(t,[[v,fl>>16&255,fl>>8&255,fl&255]].concat(arr)); }
+    function copy(b){ return u.slice(b.o,b.e); }
+    function setDur(c,b,durOff32,durOff64,val){ var x=new DataView(c.buffer), v=u[b.s], at=(b.s-b.o)+(v?durOff64:durOff32);
+      if(v){ x.setUint32(at,Math.floor(val/4294967296)); x.setUint32(at+4,val>>>0); } else x.setUint32(at,Math.min(val,4294967295)>>>0); return c; }
+    var mvts=dv.getUint32(mvhd.s+(u[mvhd.s]?20:12)), movDur=0;
+    ids.forEach(function(k){ var t=T[k]; t.dur=0; t.smp.forEach(function(s){ t.dur+=s.dur; }); t.mdur=Math.round(t.dur*mvts/t.ts); movDur=Math.max(movDur,t.mdur); });
+    var dataLen=0; chunks.forEach(function(c){ c.rel=dataLen; c.list.forEach(function(s){ dataLen+=s.size; }); });
+    function buildMoov(base){
+      var traks=ids.map(function(k){
+        var t=T[k], my=chunks.filter(function(c){ return String(c.id)===k; });
+        var stts=[],ctts=[],last=null,lc=null,neg=false,anyCt=false;
+        t.smp.forEach(function(s){ if(last&&last[1]===s.dur) last[0]++; else { last=[1,s.dur]; stts.push(last); }
+          if(s.ct) anyCt=true; if(s.ct<0) neg=true; if(lc&&lc[1]===s.ct) lc[0]++; else { lc=[1,s.ct]; ctts.push(lc); } });
+        var stsc=[],prev=-1; my.forEach(function(c,i){ if(c.list.length!==prev){ stsc.push([i+1,c.list.length,1]); prev=c.list.length; } });
+        var sync=[]; t.smp.forEach(function(s,i){ if(s.sync) sync.push(i+1); });
+        var flat=function(a){ var o=[]; a.forEach(function(r){ r.forEach(function(x){ o=o.concat(n32(x)); }); }); return o; };
+        var stbl=[copy(t.stsd),
+          full('stts',0,0,[n32(stts.length),flat(stts)]),
+          anyCt?full('ctts',neg?1:0,0,[n32(ctts.length),flat(ctts)]):new Uint8Array(0),
+          full('stsc',0,0,[n32(stsc.length),flat(stsc)]),
+          full('stsz',0,0,[n32(0),n32(t.smp.length),flat(t.smp.map(function(s){ return [s.size]; }))]),
+          full('stco',0,0,[n32(my.length),flat(my.map(function(c){ return [base+c.rel]; }))])];
+        if(t.vide && sync.length<t.smp.length) stbl.push(full('stss',0,0,[n32(sync.length),flat(sync.map(function(x){ return [x]; }))]));
+        var minf=t.mi.filter(function(b){ return b.t!=='stbl'; }).map(copy).concat([box('stbl',stbl)]);
+        var mdia=[setDur(copy(t.mdhd),t.mdhd,16,24,t.dur)]; if(t.hdlr) mdia.push(copy(t.hdlr)); mdia.push(box('minf',minf));
+        return box('trak',[setDur(copy(t.tkhd),t.tkhd,20,28,t.mdur),box('mdia',mdia)]);
+      });
+      return box('moov',[setDur(copy(mvhd),mvhd,16,24,movDur)].concat(traks));
+    }
+    var ftyp=box('ftyp',[[105,115,111,109],n32(512),[105,115,111,109,105,115,111,50,97,118,99,49,109,112,52,49]]);
+    var moovLen=buildMoov(0).length, base=ftyp.length+moovLen+8, newMoov=buildMoov(base);
+    var parts=[ftyp,newMoov,new Uint8Array(n32(dataLen+8)),new Uint8Array([109,100,97,116])];
+    chunks.forEach(function(c){ c.list.forEach(function(s){ parts.push(u.subarray(s.pos,s.pos+s.size)); }); });
+    return cat(parts);
+  }
+
   /* ---------- Oluşturma ---------- */
   function pickMime(){
     if(!window.MediaRecorder||!cv.captureStream) return null;
@@ -207,7 +290,11 @@
     outExt=/mp4/.test(mime)?'mp4':'webm';
     var chunks=[]; rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000});
     rec.ondataavailable=function(e){ if(e.data&&e.data.size) chunks.push(e.data); };
-    rec.onstop=function(){ outBlob=new Blob(chunks,{type:mime.split(';')[0]}); done(); };
+    rec.onstop=async function(){
+      var type=mime.split(';')[0]; outBlob=new Blob(chunks,{type:type});
+      if(outExt==='mp4' && !aborted){ try{ var fx=fixMp4(await outBlob.arrayBuffer()); if(fx) outBlob=new Blob([fx],{type:'video/mp4'}); }catch(e){} }
+      done();
+    };
     vid.playbackRate=S.speed; phase='video'; await waitSeek(S.start);
     aborted=''; lastCT=-1; lastMove=performance.now();
     try{ if(navigator.wakeLock) wake=await navigator.wakeLock.request('screen'); }catch(e){ wake=null; }
