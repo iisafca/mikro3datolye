@@ -114,6 +114,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .float-badge{animation:bob 4.5s ease-in-out infinite}
 .hero-art .pola{transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
 @media(hover:hover){.hero-art .pola:hover{transform:rotate(0) scale(1.05);z-index:3;animation-play-state:paused;box-shadow:14px 14px 0 var(--s-deep)}}
+/* Dokunmatik ekranda fare olmadığı için aynı öne çıkma kendiliğinden olur: fotoğraflar sırayla düzelip büyür. Dokununca hafifçe basılır. */
+@keyframes spot1{0%,8%,46%,100%{transform:rotate(-5deg);box-shadow:8px 8px 0 var(--s-deep);z-index:1}16%,38%{transform:rotate(0) scale(1.06);box-shadow:14px 14px 0 var(--s-deep);z-index:3}}
+@keyframes spot2{0%,58%,96%,100%{transform:rotate(4deg);box-shadow:10px 10px 0 var(--s-deep);z-index:2}66%,88%{transform:rotate(0) scale(1.06);box-shadow:14px 14px 0 var(--s-deep);z-index:3}}
+@media(hover:none){
+  .hero-art .p1{animation:floatA 6s ease-in-out infinite,spot1 9s ease-in-out 1s infinite}
+  .hero-art .p2{animation:floatB 7s ease-in-out -2.5s infinite,spot2 9s ease-in-out 1s infinite}
+  .hero-art .pola:active{scale:.96}
+}
 
 /* Kayan şerit */
 .marquee{position:relative;z-index:5;background:var(--sun);color:var(--on-sun);padding:12px 0;transform:rotate(-1deg) scale(1.03);box-shadow:0 6px 0 var(--s-deep);overflow:hidden;user-select:none}
