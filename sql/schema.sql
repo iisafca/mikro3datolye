@@ -5,7 +5,11 @@ CREATE TABLE IF NOT EXISTS products(
  id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, category VARCHAR(80) NOT NULL DEFAULT 'Genel',
  price DECIMAL(10,2) NOT NULL DEFAULT 0, description TEXT, image VARCHAR(80), shopier_url VARCHAR(300),
  active TINYINT(1) NOT NULL DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
- seo_title VARCHAR(70) NULL) CHARSET=utf8mb4;   -- seo_title: isteğe bağlı Google başlığı (boşsa ürün adı)
+ seo_title VARCHAR(70) NULL,
+ shopier_id VARCHAR(20) NULL, shp_state VARCHAR(10) NULL, shp_data TEXT NULL) CHARSET=utf8mb4;   -- seo_title: isteğe bağlı Google başlığı (boşsa ürün adı)
+-- Shopier eşitleme (panel-shopier.php): shopier_id = Shopier ürün numarası; shp_state = new (onay bekliyor) / ignored (siteye alınmadı) / gone (Shopier'den kalktı, bildirim bekliyor) / off (kalktı, görüldü);
+-- shp_data = son eşitlemede Shopier'de görülen ad, fiyat, açıklama özeti ve ilk fotoğraf (yalnız Shopier'de değişen alanlar siteye yazılır).
+-- settings: shp_v, shp_last (son eşitleme), shp_upd (güncellenen ürün adları), shp_err (son hata).
 
 -- Stok: filament ve diğer malzemeler. Birim maliyet = pack_price / pack_size (örn. 650 ₺ / 1000 g).
 CREATE TABLE IF NOT EXISTS materials(

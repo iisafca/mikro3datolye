@@ -329,3 +329,13 @@ button.sx:hover{transform:none;box-shadow:none}
 .shp-imgs button{padding:0;width:64px;height:64px;border-radius:8px;overflow:hidden;border:2px solid transparent;background:none;cursor:pointer}
 .shp-imgs button[aria-pressed=true]{border-color:var(--sun,#ffc531)}
 .shp-imgs img{width:100%;height:100%;object-fit:cover;display:block}
+/* Shopier eşitleme bildirimi */
+.shpbox{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.shpn{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);background:rgba(255,197,49,.08)}
+.shpi{flex:0 0 44px;width:44px;height:44px;border-radius:8px;overflow:hidden;background:var(--line)}.shpi:empty{display:none}
+.shpi img{width:100%;height:100%;object-fit:cover;display:block}
+.shpt{flex:1;min-width:0}.shpt small{display:block;color:var(--mut);margin-top:2px}
+.shpn form{display:flex;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+.shpe{margin:0;padding:8px 12px;color:var(--neg,#ff4f7b);font-size:.86rem;border-bottom:1px solid var(--line)}
+.shpf{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;font-size:.84rem;color:var(--mut)}
+@media(max-width:640px){.shpn{flex-wrap:wrap}.shpn form{width:100%}.shpn form button{flex:1}}

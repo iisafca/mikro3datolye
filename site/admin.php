@@ -1,4 +1,4 @@
-<?php require 'config.php'; require 'urun-ortak.php'; require 'panel-ek.php'; require 'panel-yazi.php'; require 'panel-link.php';
+<?php require 'config.php'; require 'urun-ortak.php'; require 'panel-ek.php'; require 'panel-yazi.php'; require 'panel-link.php'; require 'panel-shopier.php';
 panel_session();
 /* Mikro 3D Atölye yönetim paneli: stok, baskılar, satışlar, ürünler. */
 
@@ -92,7 +92,7 @@ function urlHost($url){
 /* Dış bir https adresinden en fazla $max bayt indirir; iç ağ adreslerine ve yönlendirmeyle oraya gitmeye izin vermez. */
 function urlGet($url,$max=10485760){
   $url=trim((string)$url); if($url===''||!urlHost($url)) return null;
-  $data=false; $cur=$url;
+  $data=false; $cur=$url; $GLOBALS['urlget_code']=0;
   if(function_exists('curl_init')){
     for($hop=0;$hop<4;$hop++){   // yönlendirmeler elle izlenir; her adımda adres yeniden denetlenir
       $hp=urlHost($cur); if(!$hp){ $data=false; break; }
@@ -101,6 +101,7 @@ function urlGet($url,$max=10485760){
       if(defined('CURLPROTO_HTTPS')) curl_setopt($c,CURLOPT_PROTOCOLS,CURLPROTO_HTTPS);
       $data=curl_exec($c); $code=(int)curl_getinfo($c,CURLINFO_HTTP_CODE); $nx=(string)curl_getinfo($c,CURLINFO_REDIRECT_URL); unset($c);
       if($code>=300 && $code<400 && $nx!==''){ $cur=$nx; $data=false; continue; }
+      $GLOBALS['urlget_code']=$code;
       if($code!==200) $data=false;
       break;
     }
@@ -123,7 +124,7 @@ function shopierRead($url){
   $link='https://www.shopier.com/'.($m[1]!==''?$m[1].'/':'').$m[2];
   $html=urlGet($link,3145728); if($html===null) return 'Shopier sayfası açılamadı. Linki kontrol edip tekrar deneyin.';
   $meta=function($p) use($html){ return preg_match('#<meta[^>]+property="'.preg_quote($p,'#').'"[^>]+content="([^"]*)"#u',$html,$x)?html_entity_decode($x[1],ENT_QUOTES|ENT_HTML5,'UTF-8'):''; };
-  $name=trim($meta('og:title')); if($name==='') return 'Sayfada ürün bulunamadı. Ürün yayından kaldırılmış olabilir.';
+  $name=trim($meta('og:title')); if($name===''||$meta('og:type')!=='product') return 'Sayfada ürün bulunamadı. Ürün yayından kaldırılmış olabilir.';
   $desc='';
   if(preg_match('#class="[^"]*shopier-store--product-detail-description[^"]*">(.*?)</div>#su',$html,$x)){
     $desc=preg_replace('#<br\s*/?>#i',"\n",$x[1]); $desc=html_entity_decode(strip_tags($desc),ENT_QUOTES|ENT_HTML5,'UTF-8');
@@ -168,7 +169,7 @@ function sstat($v){ return array_key_exists($v,SSTAT) ? $v : 'teslim'; }
 
 $ok=!empty($_SESSION['ok']); $S=[];
 if($ok){ migrate($db); $S=$db->query("SELECT k,v FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR); }
-if($ok){ ek_migrate($db,$S); yazi_migrate($db,$S); link_migrate($db,$S); if($_SERVER['REQUEST_METHOD']==='GET' && !isset($_GET['csv']) && !isset($_GET['yedek'])) register_shutdown_function(function() use($db,$S){
+if($ok){ ek_migrate($db,$S); yazi_migrate($db,$S); link_migrate($db,$S); shp_migrate($db,$S); if($_SERVER['REQUEST_METHOD']==='GET' && !isset($_GET['csv']) && !isset($_GET['yedek'])) register_shutdown_function(function() use($db,$S){
     // Haftalık e-posta yedeği sayfa gönderildikten sonra çalışır; e-posta yavaşsa paneli bekletmez.
     if(session_status()===PHP_SESSION_ACTIVE) session_write_close();
     if(function_exists('litespeed_finish_request')) litespeed_finish_request(); elseif(function_exists('fastcgi_finish_request')) fastcgi_finish_request();
@@ -197,6 +198,18 @@ if($ok && isset($_GET['shopier'])){
   if(is_string($r)){ echo json_encode(['err'=>$r],JSON_UNESCAPED_UNICODE); exit; }
   $q=$db->prepare("SELECT id,name FROM products WHERE shopier_url LIKE ?"); $q->execute(['%/'.basename($r['url'])]); $r['exists']=$q->fetch()?:null;
   echo json_encode($r,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); exit;
+}
+
+/* ---------- Shopier eşitleme: panel açılınca, son eşitleme eskiyse arka planda çalışır ---------- */
+if($ok && isset($_GET['shpauto'])){
+  header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+  if(!hash_equals((string)($_SESSION['csrf']??''),(string)($_GET['csrf']??''))){ echo '{}'; exit; }
+  session_write_close();
+  $last=$S['shp_last']??''; $res='';
+  if($last===''||time()-strtotime($last)>SHP_EVERY){ try{ $res=shp_sync($db); }catch(Throwable $e){ @file_put_contents(dirname(__DIR__).'/panel-hata.log',date('Y-m-d H:i:s').' shopier | '.$e->getMessage()."\n",FILE_APPEND); } }
+  $S=$db->query("SELECT k,v FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR);
+  $C='<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">';
+  echo json_encode(['res'=>$res,'html'=>shp_notice($db,$C,$S,in_array($_GET['t']??'o',['o','p'],true))],JSON_UNESCAPED_UNICODE); exit;
 }
 
 /* ---------- Veritabanı yedeği: tüm tablolar tek .sql dosyası olarak iner ---------- */
@@ -232,6 +245,7 @@ if($ok && $_SERVER['REQUEST_METHOD']==='POST' && !isset($_POST['login'])){
   ek_post($db,$a,$id,$P,$watt,$kwh);
   yazi_post($db,$a,$id,$P);
   link_post($db,$a,$id,$P);
+  shp_post($db,$a,$id,$P);
 
   // Ürünler
   if($a==='padd'){ $u=$P('shopier_url'); if($u!==''&&!preg_match('#^https://#',$u))$u='';
@@ -245,7 +259,7 @@ if($ok && $_SERVER['REQUEST_METHOD']==='POST' && !isset($_POST['login'])){
       $db->prepare("UPDATE products SET image=? WHERE id=?")->execute([$img,$id]); }
     $db->prepare("UPDATE products SET name=?,category=?,price=?,description=?,shopier_url=?,seo_title=? WHERE id=?")->execute([$P('name'),$P('category')?:'Genel',num($P('price')),$P('description'),$u,mb_substr($P('seo_title'),0,70)?:null,$id]);
     back('Ürün güncellendi.'.((!empty($_FILES['image']['name'])||$P('image_url')!=='')&&!$img?' Fotoğraf alınamadı: dosya ya da link JPG, PNG veya WEBP bir fotoğraf olmalı.':'')); }
-  if($a==='ptog'){ $db->prepare("UPDATE products SET active=1-active WHERE id=?")->execute([$id]); back(); }
+  if($a==='ptog'){ $db->prepare("UPDATE products SET active=1-active, shp_state=CASE WHEN shp_state IN('new','ignored') THEN NULL ELSE shp_state END WHERE id=?")->execute([$id]); back(); }
   if($a==='pdel'){ $r=$db->prepare("SELECT image FROM products WHERE id=?");$r->execute([$id]);$im=$r->fetchColumn(); if($im)@unlink(__DIR__.'/uploads/'.basename($im)); $db->prepare("DELETE FROM products WHERE id=?")->execute([$id]); back('Ürün silindi.'); }
 
   // Stok
@@ -337,7 +351,7 @@ if($ok){
 $today=date('Y-m-d');
 $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
-<title>Atölye paneli</title><link rel="stylesheet" href="style.css?v=11">
+<title>Atölye paneli</title><link rel="stylesheet" href="style.css?v=12">
 <link rel="manifest" href="admin-manifest.json"><meta name="theme-color" content="#1b1931">
 <link rel="icon" type="image/png" href="app-icon.php?s=192&amp;v=2"><link rel="apple-touch-icon" href="app-icon.php?s=180&amp;v=2">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Atölye">
@@ -350,6 +364,7 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <?=ek_bnav($t)?>
 <nav class="tabs"><?=ek_nav($t)?><span class="sp"></span><a href="?yedek=1" class="yb-link">Yedek indir</a><a href="./">Siteyi gör</a><a href="?out=1">Çıkış yap</a></nav>
 <?php if($msg)echo '<p class="msg">'.h($msg).'</p>';
+  echo shp_notice($db,$C,$S,in_array($t,['o','p'],true));
   $lb=$S['last_backup']??''; $lbd=$lb?(int)floor((time()-strtotime($lb))/86400):null;
   if($lbd===null||$lbd>=30): ?><p class="msg warn" id="yb"><?=$lbd===null?'Henüz hiç yedek almadınız.':'Son yedek '.$lbd.' gün önce alındı.'?> Kayıtlarınızı korumak için ayda bir yedek indirin. <a href="?yedek=1" class="yb-link"><b>Şimdi indir</b></a></p><?php endif; ?>
 
@@ -465,8 +480,8 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <button>Ürün ekle</button></form></details>
 <p class="hint">Yayındaki her ürünün kendi sayfası olur (örn. mikro3datolye.com.tr/urun/12-isimli-anahtarlik) ve Google'a otomatik bildirilir. Açıklamayı birkaç cümleyle, müşterinin arayacağı kelimelerle yazın.</p>
 <div class="x"><table data-m="0" data-v="1"><tr><th>Ürün</th><th>Fiyat</th><th>Durum</th><th></th></tr>
-<?php foreach($db->query("SELECT * FROM products ORDER BY id DESC") as $p): ?><tr><td><?=h($p['name'])?><br><small><?=h($p['category'])?></small></td><td><?=tl($p['price'])?></td>
-<td><?=$p['active']?'Yayında<br><small><a href="'.h(urunUrl($p)).'" target="_blank" rel="noopener">Sayfayı gör</a></small>':'Gizli'?></td>
+<?php foreach($db->query("SELECT * FROM products ORDER BY id DESC") as $p): ?><tr id="pr<?=$p['id']?>"><td><?=h($p['name'])?><br><small><?=h($p['category'])?></small></td><td><?=tl($p['price'])?></td>
+<td><?=$p['active']?'Yayında<br><small><a href="'.h(urunUrl($p)).'" target="_blank" rel="noopener">Sayfayı gör</a></small>':(($p['shp_state']??'')==='new'?'<b class="neg">Onay bekliyor</b><br><small>Shopier\'den geldi</small>':'Gizli')?></td>
 <td class="act"><details class="ed"><summary>Düzenle</summary><form method="post" enctype="multipart/form-data" class="row"><?=$C?><input type="hidden" name="a" value="pedit"><input type="hidden" name="id" value="<?=$p['id']?>">
 <label class="lbl">Ad<input name="name" value="<?=h($p['name'])?>" required></label><label class="lbl">Kategori<input name="category" value="<?=h($p['category'])?>"></label>
 <label class="lbl">Fiyat (₺)<input name="price" inputmode="decimal" value="<?=h($p['price']+0)?>"></label><label class="lbl full">Shopier ürün linki<input name="shopier_url" value="<?=h($p['shopier_url'])?>" placeholder="https://..."></label>
@@ -607,6 +622,16 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 })();
 </script>
 <script>
+/* Shopier eşitleme: son eşitleme eskiyse arka planda yapılır; yeni ürün varsa bildirim hemen görünür */
+(function(){
+  var bx=document.getElementById('shpbox'), cs=document.querySelector('input[name=csrf]');
+  if(!bx||bx.dataset.stale!=='1'||!cs) return;
+  var t=new URLSearchParams(location.search).get('t')||'o';
+  fetch('admin.php?shpauto=1&t='+encodeURIComponent(t)+'&csrf='+encodeURIComponent(cs.value),{credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){ if(!d||!d.html) return; var w=document.createElement('div'); w.innerHTML=d.html; var n=w.firstElementChild; if(n){ bx.replaceWith(n); } })
+    .catch(function(){});
+})();
 /* Ürün ekleme: Shopier linkinden doldur */
 (function(){
   var w=document.getElementById('shp'), f=document.getElementById('padd'); if(!w||!f) return;
