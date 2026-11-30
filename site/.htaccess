@@ -26,3 +26,5 @@ RewriteRule ^rehber/([a-z0-9-]+)/?$ rehber.php?s=$1 [L,QSA]
 RewriteRule ^linkler/?$ linkler.php [L,QSA]
 # Site haritası ürünlerle birlikte otomatik oluşur
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
+# Google Merchant Center ürün dosyası (Merchant Center her gün buradan çeker)
+RewriteRule ^urunler\.xml$ urun-feed.php [L]
