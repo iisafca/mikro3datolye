@@ -1,4 +1,4 @@
-<?php require 'config.php'; require 'urun-ortak.php'; require 'yazi-ortak.php';
+<?php require 'config.php'; require 'urun-ortak.php'; require 'yazi-ortak.php'; require 'isim-onizleme.php';
 /* Tek ürün sayfası. Adres: /urun/12-urun-adi (.htaccess bu adresi urun.php?id=12'ye yönlendirir). */
 $ig='https://www.instagram.com/mikro3datolye'; $shopier='https://www.shopier.com/mikro3datolye'; $dolap='https://link.dolap.com/1e0r7d'; $mail='info@mikro3datolye.com.tr';
 $waMsg=WA.'?text='.rawurlencode('Merhaba, kişiye özel bir ürün hakkında bilgi almak istiyorum.');
@@ -75,6 +75,7 @@ function loadAnalytics(){
       <h1><?= h($p['name']) ?></h1>
       <p class="price"><?= tl($p['price']) ?></p>
       <?php if($p['description']): ?><div class="pd-desc"><p><?= nl2br(h(trim($p['description']))) ?></p></div><?php endif; ?>
+      <?php if(!empty($p['name_preview'])) echo isimOnizleme($p); ?>
       <div class="acts">
         <?php if($p['shopier_url']): ?><a class="btn" href="<?= h($p['shopier_url']) ?>" rel="noopener">Shopier'den satın al</a><?php endif; ?>
         <a class="btn<?= $p['shopier_url']?' ghost':'' ?>" href="<?= h(urunMesaj($p)) ?>" rel="noopener">WhatsApp'tan sor</a>

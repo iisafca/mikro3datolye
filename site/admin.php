@@ -159,6 +159,11 @@ function migrate($db){
   // Ürünlere isteğe bağlı Google başlığı (ürün sayfasının <title> etiketi; boşsa ürün adı kullanılır)
   if(!in_array('seo_title',$db->query("SHOW COLUMNS FROM products")->fetchAll(PDO::FETCH_COLUMN),true))
     $db->exec("ALTER TABLE products ADD COLUMN seo_title VARCHAR(70) NULL");
+  // Ürün sayfasında isim önizleme kutusu (isim yazılan ürünler için)
+  if(!in_array('name_preview',$db->query("SHOW COLUMNS FROM products")->fetchAll(PDO::FETCH_COLUMN),true)){
+    $db->exec("ALTER TABLE products ADD COLUMN name_preview TINYINT(1) NOT NULL DEFAULT 0");
+    $db->exec("UPDATE products SET name_preview=1 WHERE name LIKE '%isimlik%' OR name LIKE '%İsimlik%' OR name LIKE '%ISIMLIK%'");
+  }
   // Satışlara sipariş durumu. Notunda "Hazırlanıyor" yazan eski kayıtlar bu alana taşınır.
   if(!in_array('status',$db->query("SHOW COLUMNS FROM sales")->fetchAll(PDO::FETCH_COLUMN),true)){
     $db->exec("ALTER TABLE sales ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'teslim'");
@@ -250,14 +255,14 @@ if($ok && $_SERVER['REQUEST_METHOD']==='POST' && !isset($_POST['login'])){
   // Ürünler
   if($a==='padd'){ $u=$P('shopier_url'); if($u!==''&&!preg_match('#^https://#',$u))$u='';
     $img=saveImg($_FILES['image']??null) ?? urlImg($P('image_url'));
-    $db->prepare("INSERT INTO products(name,category,price,description,image,shopier_url) VALUES(?,?,?,?,?,?)")->execute([$P('name'),$P('category')?:'Genel',num($P('price')),$P('description'),$img,$u]);
+    $db->prepare("INSERT INTO products(name,category,price,description,image,shopier_url,name_preview) VALUES(?,?,?,?,?,?,?)")->execute([$P('name'),$P('category')?:'Genel',num($P('price')),$P('description'),$img,$u,$P('name_preview')!==''?1:0]);
     back('Ürün eklendi.'.($P('image_url')!==''&&!$img?' Fotoğraf linkten alınamadı; linkin doğrudan bir JPG, PNG ya da WEBP fotoğrafa gittiğinden emin olun.':'')); }
   if($a==='pedit'){ if($P('name')==='') back('Ürün adı boş olamaz.');
     $u=$P('shopier_url'); if($u!==''&&!preg_match('#^https://#',$u))$u='';
     $img=saveImg($_FILES['image']??null) ?? urlImg($P('image_url'));
     if($img){ $r=$db->prepare("SELECT image FROM products WHERE id=?");$r->execute([$id]);$old=$r->fetchColumn(); if($old)@unlink(__DIR__.'/uploads/'.basename($old));
       $db->prepare("UPDATE products SET image=? WHERE id=?")->execute([$img,$id]); }
-    $db->prepare("UPDATE products SET name=?,category=?,price=?,description=?,shopier_url=?,seo_title=? WHERE id=?")->execute([$P('name'),$P('category')?:'Genel',num($P('price')),$P('description'),$u,mb_substr($P('seo_title'),0,70)?:null,$id]);
+    $db->prepare("UPDATE products SET name=?,category=?,price=?,description=?,shopier_url=?,seo_title=?,name_preview=? WHERE id=?")->execute([$P('name'),$P('category')?:'Genel',num($P('price')),$P('description'),$u,mb_substr($P('seo_title'),0,70)?:null,$P('name_preview')!==''?1:0,$id]);
     back('Ürün güncellendi.'.((!empty($_FILES['image']['name'])||$P('image_url')!=='')&&!$img?' Fotoğraf alınamadı: dosya ya da link JPG, PNG veya WEBP bir fotoğraf olmalı.':'')); }
   if($a==='ptog'){ $db->prepare("UPDATE products SET active=1-active, shp_state=CASE WHEN shp_state IN('new','ignored') THEN NULL ELSE shp_state END WHERE id=?")->execute([$id]); back(); }
   if($a==='pdel'){ $r=$db->prepare("SELECT image FROM products WHERE id=?");$r->execute([$id]);$im=$r->fetchColumn(); if($im)@unlink(__DIR__.'/uploads/'.basename($im)); $db->prepare("DELETE FROM products WHERE id=?")->execute([$id]); back('Ürün silindi.'); }
@@ -477,6 +482,7 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <label class="lbl">Fotoğraf<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
 <label class="lbl">ya da fotoğraf linki<input name="image_url" placeholder="https://..."></label>
 <label class="lbl full">Açıklama (ürün sayfasında görünür)<textarea name="description" placeholder="Ölçü, malzeme, kişiselleştirme seçenekleri" rows="3"></textarea></label>
+<label class="ck full"><input type="checkbox" name="name_preview" value="1"> Ürün sayfasında isim önizleme göster (isimlik gibi isim yazılan ürünler için)</label>
 <button>Ürün ekle</button></form></details>
 <p class="hint">Yayındaki her ürünün kendi sayfası olur (örn. mikro3datolye.com.tr/urun/12-isimli-anahtarlik) ve Google'a otomatik bildirilir. Açıklamayı birkaç cümleyle, müşterinin arayacağı kelimelerle yazın.</p>
 <div class="x"><table data-m="0" data-v="1"><tr><th>Ürün</th><th>Fiyat</th><th>Durum</th><th></th></tr>
@@ -487,6 +493,7 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <label class="lbl">Fiyat (₺)<input name="price" inputmode="decimal" value="<?=h($p['price']+0)?>"></label><label class="lbl full">Shopier ürün linki<input name="shopier_url" value="<?=h($p['shopier_url'])?>" placeholder="https://..."></label>
 <label class="lbl full">Google başlığı (isteğe bağlı, ~50 karakter; boşsa ürün adı kullanılır)<input name="seo_title" maxlength="70" value="<?=h($p['seo_title']??'')?>" placeholder="örn. Ledli İsimlik – İsme Özel Işıklı İsimlik"></label>
 <label class="lbl full">Açıklama<textarea name="description" rows="4"><?=h($p['description'])?></textarea></label>
+<label class="ck full"><input type="checkbox" name="name_preview" value="1"<?=!empty($p['name_preview'])?' checked':''?>> Ürün sayfasında isim önizleme göster</label>
 <label class="lbl full">Yeni fotoğraf (değiştirmek isterseniz)<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
 <label class="lbl full">ya da fotoğraf linki<input name="image_url" placeholder="https://... (örn. Shopier'deki ürün fotoğrafı)"></label>
 <button>Kaydet</button></form></details>

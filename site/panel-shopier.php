@@ -53,8 +53,8 @@ function shp_sync($db){
     $p=$known[$sid]??null;
     if(!$p){   // yeni ürün: gizli olarak eklenir, onay bekler
       $file=$img!==''?urlImg($img):null;
-      $db->prepare("INSERT INTO products(name,category,price,description,image,shopier_url,active,shopier_id,shp_state,shp_data) VALUES(?,?,?,?,?,?,0,?,'new',?)")
-         ->execute([$r['name'],'Genel',num($r['price']),$r['description'],$file,$r['url'],$sid,json_encode($cur,JSON_UNESCAPED_UNICODE)]);
+      $db->prepare("INSERT INTO products(name,category,price,description,image,shopier_url,active,shopier_id,shp_state,shp_data,name_preview) VALUES(?,?,?,?,?,?,0,?,'new',?,?)")
+         ->execute([$r['name'],'Genel',num($r['price']),$r['description'],$file,$r['url'],$sid,json_encode($cur,JSON_UNESCAPED_UNICODE),mb_stripos(str_replace(['İ','I'],'i',$r['name']),'isimlik')!==false?1:0]);
       $new++; continue;
     }
     $old=json_decode((string)$p['shp_data'],true);
