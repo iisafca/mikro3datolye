@@ -240,7 +240,7 @@ function loadAnalytics(){
     <div><h3>Mağazalar</h3><ul><li><a href="<?= $shopier ?>" rel="noopener">Shopier</a></li><li><a href="<?= $dolap ?>" rel="noopener">Dolap</a></li></ul></div>
   </div>
   <p class="wordmark" aria-hidden="true">MİKRO3D</p>
-  <p class="copy"><span>© <?= date('Y') ?> Mikro 3D Atölye · Bursa</span><span><button type="button" class="linkbtn" id="consent-open">Çerez tercihi</button> · <a href="gizlilik.php">Gizlilik ve çerezler</a></span></p>
+  <p class="copy"><span>© <?= date('Y') ?> Mikro 3D Atölye · Bursa</span><span><button type="button" class="linkbtn" id="consent-open">Çerez tercihi</button> · <a href="gizlilik.php">Gizlilik ve çerezler</a> · <a href="/iade-politikasi">İade politikası</a></span></p>
 </div></footer>
 
 <a class="wa-fab" href="<?= h($waMsg) ?>" rel="noopener" aria-label="WhatsApp'tan yaz"><?= ic('chat') ?></a>

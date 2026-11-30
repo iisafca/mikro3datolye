@@ -143,7 +143,7 @@ function loadAnalytics(){
     <li><a href="<?= e($ig) ?>" rel="noopener">Instagram</a></li>
     <li><a href="mailto:<?= e($mail) ?>"><?= e($mail) ?></a></li>
   </ul>
-  <p class="copy">© <?= date('Y') ?> Mikro 3D Atölye</p>
+  <p class="copy">© <?= date('Y') ?> Mikro 3D Atölye · <a href="/iade-politikasi">İade politikası</a></p>
 </div></footer>
 
 <div class="consent" id="consent" role="region" aria-label="Çerez tercihi" hidden>
