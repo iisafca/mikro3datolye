@@ -174,7 +174,9 @@ function sstat($v){ return array_key_exists($v,SSTAT) ? $v : 'teslim'; }
 
 $ok=!empty($_SESSION['ok']); $S=[];
 if($ok){ migrate($db); $S=$db->query("SELECT k,v FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR); }
-if($ok){ ek_migrate($db,$S); yazi_migrate($db,$S); link_migrate($db,$S); shp_migrate($db,$S); if($_SERVER['REQUEST_METHOD']==='GET' && !isset($_GET['csv']) && !isset($_GET['yedek'])) register_shutdown_function(function() use($db,$S){
+if($ok){ ek_migrate($db,$S); yazi_migrate($db,$S); link_migrate($db,$S); shp_migrate($db,$S);
+  if(($S['io_v']??'')!=='1'){ $db->exec("UPDATE products SET name_preview=2 WHERE name_preview=1 AND (description LIKE '%2 isimli%' OR description LIKE '%iki isimli%')"); $db->exec("REPLACE INTO settings(k,v) VALUES('io_v','1')"); }
+  if($_SERVER['REQUEST_METHOD']==='GET' && !isset($_GET['csv']) && !isset($_GET['yedek'])) register_shutdown_function(function() use($db,$S){
     // Haftalık e-posta yedeği sayfa gönderildikten sonra çalışır; e-posta yavaşsa paneli bekletmez.
     if(session_status()===PHP_SESSION_ACTIVE) session_write_close();
     if(function_exists('litespeed_finish_request')) litespeed_finish_request(); elseif(function_exists('fastcgi_finish_request')) fastcgi_finish_request();
@@ -255,14 +257,14 @@ if($ok && $_SERVER['REQUEST_METHOD']==='POST' && !isset($_POST['login'])){
   // Ürünler
   if($a==='padd'){ $u=$P('shopier_url'); if($u!==''&&!preg_match('#^https://#',$u))$u='';
     $img=saveImg($_FILES['image']??null) ?? urlImg($P('image_url'));
-    $db->prepare("INSERT INTO products(name,category,price,description,image,shopier_url,name_preview) VALUES(?,?,?,?,?,?,?)")->execute([$P('name'),$P('category')?:'Genel',num($P('price')),$P('description'),$img,$u,$P('name_preview')!==''?1:0]);
+    $db->prepare("INSERT INTO products(name,category,price,description,image,shopier_url,name_preview) VALUES(?,?,?,?,?,?,?)")->execute([$P('name'),$P('category')?:'Genel',num($P('price')),$P('description'),$img,$u,min(2,max(0,(int)$P('name_preview')))]);
     back('Ürün eklendi.'.($P('image_url')!==''&&!$img?' Fotoğraf linkten alınamadı; linkin doğrudan bir JPG, PNG ya da WEBP fotoğrafa gittiğinden emin olun.':'')); }
   if($a==='pedit'){ if($P('name')==='') back('Ürün adı boş olamaz.');
     $u=$P('shopier_url'); if($u!==''&&!preg_match('#^https://#',$u))$u='';
     $img=saveImg($_FILES['image']??null) ?? urlImg($P('image_url'));
     if($img){ $r=$db->prepare("SELECT image FROM products WHERE id=?");$r->execute([$id]);$old=$r->fetchColumn(); if($old)@unlink(__DIR__.'/uploads/'.basename($old));
       $db->prepare("UPDATE products SET image=? WHERE id=?")->execute([$img,$id]); }
-    $db->prepare("UPDATE products SET name=?,category=?,price=?,description=?,shopier_url=?,seo_title=?,name_preview=? WHERE id=?")->execute([$P('name'),$P('category')?:'Genel',num($P('price')),$P('description'),$u,mb_substr($P('seo_title'),0,70)?:null,$P('name_preview')!==''?1:0,$id]);
+    $db->prepare("UPDATE products SET name=?,category=?,price=?,description=?,shopier_url=?,seo_title=?,name_preview=? WHERE id=?")->execute([$P('name'),$P('category')?:'Genel',num($P('price')),$P('description'),$u,mb_substr($P('seo_title'),0,70)?:null,min(2,max(0,(int)$P('name_preview'))),$id]);
     back('Ürün güncellendi.'.((!empty($_FILES['image']['name'])||$P('image_url')!=='')&&!$img?' Fotoğraf alınamadı: dosya ya da link JPG, PNG veya WEBP bir fotoğraf olmalı.':'')); }
   if($a==='ptog'){ $db->prepare("UPDATE products SET active=1-active, shp_state=CASE WHEN shp_state IN('new','ignored') THEN NULL ELSE shp_state END WHERE id=?")->execute([$id]); back(); }
   if($a==='pdel'){ $r=$db->prepare("SELECT image FROM products WHERE id=?");$r->execute([$id]);$im=$r->fetchColumn(); if($im)@unlink(__DIR__.'/uploads/'.basename($im)); $db->prepare("DELETE FROM products WHERE id=?")->execute([$id]); back('Ürün silindi.'); }
@@ -482,7 +484,7 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <label class="lbl">Fotoğraf<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
 <label class="lbl">ya da fotoğraf linki<input name="image_url" placeholder="https://..."></label>
 <label class="lbl full">Açıklama (ürün sayfasında görünür)<textarea name="description" placeholder="Ölçü, malzeme, kişiselleştirme seçenekleri" rows="3"></textarea></label>
-<label class="ck full"><input type="checkbox" name="name_preview" value="1"> Ürün sayfasında isim önizleme göster (isimlik gibi isim yazılan ürünler için)</label>
+<label class="lbl full">Ürün sayfasında isim önizleme (isimlik gibi isim yazılan ürünler için)<select name="name_preview"><option value="0">Gösterme</option><option value="1">Tek isim (tek satır)</option><option value="2">İki isim (iki satır)</option></select></label>
 <button>Ürün ekle</button></form></details>
 <p class="hint">Yayındaki her ürünün kendi sayfası olur (örn. mikro3datolye.com.tr/urun/12-isimli-anahtarlik) ve Google'a otomatik bildirilir. Açıklamayı birkaç cümleyle, müşterinin arayacağı kelimelerle yazın.</p>
 <div class="x"><table data-m="0" data-v="1"><tr><th>Ürün</th><th>Fiyat</th><th>Durum</th><th></th></tr>
@@ -493,7 +495,7 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <label class="lbl">Fiyat (₺)<input name="price" inputmode="decimal" value="<?=h($p['price']+0)?>"></label><label class="lbl full">Shopier ürün linki<input name="shopier_url" value="<?=h($p['shopier_url'])?>" placeholder="https://..."></label>
 <label class="lbl full">Google başlığı (isteğe bağlı, ~50 karakter; boşsa ürün adı kullanılır)<input name="seo_title" maxlength="70" value="<?=h($p['seo_title']??'')?>" placeholder="örn. Ledli İsimlik – İsme Özel Işıklı İsimlik"></label>
 <label class="lbl full">Açıklama<textarea name="description" rows="4"><?=h($p['description'])?></textarea></label>
-<label class="ck full"><input type="checkbox" name="name_preview" value="1"<?=!empty($p['name_preview'])?' checked':''?>> Ürün sayfasında isim önizleme göster</label>
+<label class="lbl full">Ürün sayfasında isim önizleme<select name="name_preview"><?php foreach(['0'=>'Gösterme','1'=>'Tek isim (tek satır)','2'=>'İki isim (iki satır)'] as $k=>$v): ?><option value="<?=$k?>"<?=(string)(int)($p['name_preview']??0)===$k?' selected':''?>><?=$v?></option><?php endforeach; ?></select></label>
 <label class="lbl full">Yeni fotoğraf (değiştirmek isterseniz)<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
 <label class="lbl full">ya da fotoğraf linki<input name="image_url" placeholder="https://... (örn. Shopier'deki ürün fotoğrafı)"></label>
 <button>Kaydet</button></form></details>
