@@ -320,3 +320,12 @@ button.sx:hover{transform:none;box-shadow:none}
   .sbody form.row{grid-template-columns:1fr 1fr}
   .sbody form.row>button{grid-column:1/-1;padding:13px}
 }
+/* Ürün ekleme: Shopier linkinden doldur */
+.shp{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px}
+.shp .lbl{width:100%}
+.shp-r{display:flex;gap:8px;margin-top:4px}.shp-r input{flex:1;min-width:0}
+.shp .hint{margin:8px 0 0}
+.shp-imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.shp-imgs:empty{display:none}
+.shp-imgs button{padding:0;width:64px;height:64px;border-radius:8px;overflow:hidden;border:2px solid transparent;background:none;cursor:pointer}
+.shp-imgs button[aria-pressed=true]{border-color:var(--sun,#ffc531)}
+.shp-imgs img{width:100%;height:100%;object-fit:cover;display:block}

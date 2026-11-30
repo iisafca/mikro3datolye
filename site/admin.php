@@ -89,10 +89,10 @@ function urlHost($url){
   foreach($ips as $ip) if(!filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE)) return null;   // iç ağ adreslerine istek yapılmaz
   return [$u['host'],(int)($u['port']??443),$ips[0]];
 }
-function urlImg($url){
-  $url=trim((string)$url); if($url==='') return null;
-  if(!urlHost($url)) return null;
-  $data=false; $max=10485760; $cur=$url;
+/* Dış bir https adresinden en fazla $max bayt indirir; iç ağ adreslerine ve yönlendirmeyle oraya gitmeye izin vermez. */
+function urlGet($url,$max=10485760){
+  $url=trim((string)$url); if($url===''||!urlHost($url)) return null;
+  $data=false; $cur=$url;
   if(function_exists('curl_init')){
     for($hop=0;$hop<4;$hop++){   // yönlendirmeler elle izlenir; her adımda adres yeniden denetlenir
       $hp=urlHost($cur); if(!$hp){ $data=false; break; }
@@ -108,8 +108,31 @@ function urlImg($url){
     $data=@file_get_contents($url,false,stream_context_create(['http'=>['timeout'=>20,'follow_location'=>0,'user_agent'=>'Mozilla/5.0 (Mikro3D panel)']]),0,$max+1);
   }
   if(!is_string($data)||$data===''||strlen($data)>$max) return null;
+  return $data;
+}
+function urlImg($url){
+  $data=urlGet($url); if($data===null) return null;
   $tmp=tempnam(sys_get_temp_dir(),'m3d'); file_put_contents($tmp,$data);
   $n=saveImg(['error'=>0,'tmp_name'=>$tmp]); @unlink($tmp); return $n;
+}
+
+/* Shopier ürün sayfasından ad, fiyat, açıklama ve fotoğrafları okur (herkese açık sayfa; hesap gerekmez). */
+function shopierRead($url){
+  $url=trim((string)$url);
+  if(!preg_match('#^(?:https?://)?(?:www\.)?shopier\.com/(?:([A-Za-z0-9_.-]+)/)?([0-9]{4,})#',$url,$m)) return 'Bu bir Shopier ürün linki değil. Örnek: https://www.shopier.com/mikro3datolye/53522681';
+  $link='https://www.shopier.com/'.($m[1]!==''?$m[1].'/':'').$m[2];
+  $html=urlGet($link,3145728); if($html===null) return 'Shopier sayfası açılamadı. Linki kontrol edip tekrar deneyin.';
+  $meta=function($p) use($html){ return preg_match('#<meta[^>]+property="'.preg_quote($p,'#').'"[^>]+content="([^"]*)"#u',$html,$x)?html_entity_decode($x[1],ENT_QUOTES|ENT_HTML5,'UTF-8'):''; };
+  $name=trim($meta('og:title')); if($name==='') return 'Sayfada ürün bulunamadı. Ürün yayından kaldırılmış olabilir.';
+  $desc='';
+  if(preg_match('#class="[^"]*shopier-store--product-detail-description[^"]*">(.*?)</div>#su',$html,$x)){
+    $desc=preg_replace('#<br\s*/?>#i',"\n",$x[1]); $desc=html_entity_decode(strip_tags($desc),ENT_QUOTES|ENT_HTML5,'UTF-8');
+    $desc=preg_replace("/[ \t]+\n/","\n",$desc); $desc=trim(preg_replace("/\n{3,}/","\n\n",$desc));
+  }
+  if($desc==='') $desc=trim($meta('og:description'));
+  preg_match_all('#https://cdn\.shopier\.app/pictures_large/[A-Za-z0-9_.-]+\.(?:jpe?g|png|webp)#i',$html,$im);
+  $imgs=array_values(array_unique(array_merge(array_filter([$meta('og:image')]),$im[0])));
+  return ['name'=>mb_substr($name,0,150),'price'=>$meta('product:price:amount'),'description'=>$desc,'images'=>array_slice($imgs,0,8),'url'=>$link];
 }
 
 /* Yeni tablolar ve sütunlar yoksa oluşturur. Var olan veriye dokunmaz. */
@@ -164,6 +187,16 @@ if($ok && ($_GET['csv']??'')==='satis'){
   foreach($r as $s){ $tut=$s['qty']*$s['unit_price']; $net=$tut-$s['fee']-$s['shipping']; $mal=$s['qty']*$s['unit_cost'];
     fputcsv($o,[day($s['sold_on']),$c($s['title']),$s['qty'],$n($s['unit_price']),$n($tut),$n($s['fee']),$n($s['shipping']),$n($net),$n($mal),$n($net-$mal),$s['channel'],$c($s['customer']),SSTAT[$s['status']]??$s['status'],$c($s['notes'])],';','"','\\'); }
   exit;
+}
+
+/* ---------- Shopier'den ürün bilgisi (panelde "Shopier linkinden doldur") ---------- */
+if($ok && isset($_GET['shopier'])){
+  header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+  if(!hash_equals((string)($_SESSION['csrf']??''),(string)($_GET['csrf']??''))){ echo json_encode(['err'=>'Oturum yenilendi; sayfayı yenileyip tekrar deneyin.'],JSON_UNESCAPED_UNICODE); exit; }
+  $r=shopierRead($_GET['shopier']);
+  if(is_string($r)){ echo json_encode(['err'=>$r],JSON_UNESCAPED_UNICODE); exit; }
+  $q=$db->prepare("SELECT id,name FROM products WHERE shopier_url LIKE ?"); $q->execute(['%/'.basename($r['url'])]); $r['exists']=$q->fetch()?:null;
+  echo json_encode($r,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); exit;
 }
 
 /* ---------- Veritabanı yedeği: tüm tablolar tek .sql dosyası olarak iner ---------- */
@@ -304,7 +337,7 @@ if($ok){
 $today=date('Y-m-d');
 $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
-<title>Atölye paneli</title><link rel="stylesheet" href="style.css?v=10">
+<title>Atölye paneli</title><link rel="stylesheet" href="style.css?v=11">
 <link rel="manifest" href="admin-manifest.json"><meta name="theme-color" content="#1b1931">
 <link rel="icon" type="image/png" href="app-icon.php?s=192&amp;v=2"><link rel="apple-touch-icon" href="app-icon.php?s=180&amp;v=2">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Atölye">
@@ -419,7 +452,9 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 
 <?php else: /* ================= ÜRÜNLER (sitede görünenler) ================= */ ?>
 <details class="add"><summary>+ Yeni ürün ekle</summary>
-<form method="post" enctype="multipart/form-data" class="row"><?=$C?><input type="hidden" name="a" value="padd">
+<div class="shp" id="shp" data-c="<?=h($_SESSION['csrf'])?>"><label class="lbl">Shopier linkinden doldur (isteğe bağlı)<span class="shp-r"><input id="shpUrl" inputmode="url" placeholder="https://www.shopier.com/mikro3datolye/..."><button type="button" class="alt" id="shpGo">Bilgileri getir</button></span></label>
+<p class="hint" id="shpMsg">Shopier'deki ürünün linkini yapıştırın: ad, fiyat, açıklama ve fotoğraf aşağıya gelir. Kaydetmeden önce kontrol edip düzeltebilirsiniz.</p><div class="shp-imgs" id="shpImgs"></div></div>
+<form method="post" enctype="multipart/form-data" class="row" id="padd"><?=$C?><input type="hidden" name="a" value="padd">
 <label class="lbl">Ürün adı<input name="name" required placeholder="örn. Ledli İsimlik"></label>
 <label class="lbl">Kategori<input name="category" placeholder="örn. Ev Dekorasyon"></label>
 <label class="lbl">Fiyat (₺)<input name="price" inputmode="decimal" required placeholder="0"></label>
@@ -569,6 +604,39 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
     G('print_id').addEventListener('change',function(){ var o=this.selectedOptions[0]; if(!o||!o.value) return;
       G('title').value=o.dataset.title; if(+o.dataset.price) G('unit_price').value=o.dataset.price; G('unit_cost').value=o.dataset.cost; });
   }
+})();
+</script>
+<script>
+/* Ürün ekleme: Shopier linkinden doldur */
+(function(){
+  var w=document.getElementById('shp'), f=document.getElementById('padd'); if(!w||!f) return;
+  var u=document.getElementById('shpUrl'), b=document.getElementById('shpGo'), m=document.getElementById('shpMsg'), box=document.getElementById('shpImgs');
+  var el=function(n){ return f.elements[n]; };
+  var esc=function(t){ return String(t).replace(/[<>&"]/g,function(c){ return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]; }); };
+  function pick(src){ el('image_url').value=src; box.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed',String(x.dataset.s===src)); }); }
+  function go(){
+    var v=u.value.trim(); if(!v){ u.focus(); return; }
+    b.disabled=true; m.textContent='Shopier okunuyor…'; m.className='hint';
+    fetch('admin.php?shopier='+encodeURIComponent(v)+'&csrf='+encodeURIComponent(w.dataset.c),{credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d.err){ m.textContent=d.err; m.className='hint neg'; return; }
+        el('name').value=d.name; if(d.price) el('price').value=String(d.price).replace('.',',');
+        el('description').value=d.description||''; el('shopier_url').value=d.url;
+        box.innerHTML='';
+        (d.images||[]).forEach(function(src){
+          var x=document.createElement('button'); x.type='button'; x.dataset.s=src; x.title='Bu fotoğrafı kullan';
+          var i=document.createElement('img'); i.src=src.replace('/pictures_large/','/pictures_small/'); i.alt=''; i.loading='lazy'; x.appendChild(i);
+          x.addEventListener('click',function(){ pick(src); }); box.appendChild(x); });
+        if(d.images&&d.images.length) pick(d.images[0]);
+        if(d.exists){ m.innerHTML='<span class="neg">Bu Shopier ürünü sitede zaten var: '+esc(d.exists.name)+'.</span> Yine de eklerseniz sitede iki kez görünür.'; m.className='hint'; }
+        else { m.innerHTML='Bilgiler geldi. '+((d.images||[]).length>1?'Sitede görünecek fotoğrafı aşağıdan seçebilirsiniz. ':'')+'Kategoriyi yazıp <b>Ürün ekle</b> ile kaydedin.'; m.className='hint pos'; }
+      })
+      .catch(function(){ m.textContent='Bağlantı kurulamadı. Tekrar deneyin.'; m.className='hint neg'; })
+      .then(function(){ b.disabled=false; });
+  }
+  b.addEventListener('click',go);
+  u.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); go(); } });
 })();
 </script>
 </body></html>
