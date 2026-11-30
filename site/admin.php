@@ -495,7 +495,7 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <label class="lbl">Fiyat (₺)<input name="price" inputmode="decimal" value="<?=h($p['price']+0)?>"></label><label class="lbl full">Shopier ürün linki<input name="shopier_url" value="<?=h($p['shopier_url'])?>" placeholder="https://..."></label>
 <label class="lbl full">Google başlığı (isteğe bağlı, ~50 karakter; boşsa ürün adı kullanılır)<input name="seo_title" maxlength="70" value="<?=h($p['seo_title']??'')?>" placeholder="örn. Ledli İsimlik – İsme Özel Işıklı İsimlik"></label>
 <label class="lbl full">Açıklama<textarea name="description" rows="4"><?=h($p['description'])?></textarea></label>
-<label class="lbl full">Ürün sayfasında isim önizleme<select name="name_preview"><?php foreach(['0'=>'Gösterme','1'=>'Tek isim (tek satır)','2'=>'İki isim (iki satır)'] as $k=>$v): ?><option value="<?=$k?>"<?=(string)(int)($p['name_preview']??0)===$k?' selected':''?>><?=$v?></option><?php endforeach; ?></select></label>
+<label class="lbl full">Ürün sayfasında isim önizleme<select name="name_preview"><?php foreach(['0'=>'Gösterme','1'=>'Tek isim (tek satır)','2'=>'İki isim (iki satır)'] as $k=>$v): ?><option value="<?=$k?>"<?=(int)($p['name_preview']??0)===(int)$k?' selected':''?>><?=$v?></option><?php endforeach; ?></select></label>
 <label class="lbl full">Yeni fotoğraf (değiştirmek isterseniz)<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
 <label class="lbl full">ya da fotoğraf linki<input name="image_url" placeholder="https://... (örn. Shopier'deki ürün fotoğrafı)"></label>
 <button>Kaydet</button></form></details>
