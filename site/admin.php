@@ -1,4 +1,4 @@
-<?php require 'config.php'; require 'urun-ortak.php'; require 'panel-ek.php'; require 'panel-yazi.php'; require 'panel-link.php'; require 'panel-shopier.php';
+<?php require 'config.php'; require 'urun-ortak.php'; require 'panel-ek.php'; require 'panel-yazi.php'; require 'panel-link.php'; require 'panel-shopier.php'; require 'yilbasi.php';
 panel_session();
 /* Mikro 3D Atölye yönetim paneli: stok, baskılar, satışlar, ürünler. */
 
@@ -253,6 +253,7 @@ if($ok && $_SERVER['REQUEST_METHOD']==='POST' && !isset($_POST['login'])){
   yazi_post($db,$a,$id,$P);
   link_post($db,$a,$id,$P);
   shp_post($db,$a,$id,$P);
+  yb_post($db,$a,$P);
 
   // Ürünler
   if($a==='padd'){ $u=$P('shopier_url'); if($u!==''&&!preg_match('#^https://#',$u))$u='';

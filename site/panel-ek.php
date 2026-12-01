@@ -420,6 +420,7 @@ function ek_ozet($db,$C,$S,$mats){
 <button>Kaydet</button><button class="alt" name="simdi" value="1">Kaydet ve şimdi gönder</button>
 <p class="full hint">Paneli açtığınızda, son gönderimin üzerinden 7 gün geçtiyse tüm kayıtların yedeği bu adrese e-postayla gönderilir. E-posta kutusu da aynı sunucuda durduğu için ayda bir "Yedek indir" ile kendi cihazınıza da yedek almaya devam edin.</p>
 </form></details>
+<?=yb_panel($C,$S)?>
 <?php }
 
 /* ---------- Giderler ---------- */
