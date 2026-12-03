@@ -24,6 +24,8 @@ RewriteRule ^rehber/?$ rehber.php [L,QSA]
 RewriteRule ^rehber/([a-z0-9-]+)/?$ rehber.php?s=$1 [L,QSA]
 # Bağlantılar sayfası (ürünlerle gönderilen QR kod buraya açılır)
 RewriteRule ^linkler/?$ linkler.php [L,QSA]
+# Sohbet (siteden ve panelden ayrı; hesapları panel açar)
+RewriteRule ^sohbet/?$ sohbet.php [L,QSA]
 # İade ve değişim politikası
 RewriteRule ^iade-politikasi/?$ iade.php [L,QSA]
 # Site haritası ürünlerle birlikte otomatik oluşur

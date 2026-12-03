@@ -421,6 +421,7 @@ function ek_ozet($db,$C,$S,$mats){
 <p class="full hint">Paneli açtığınızda, son gönderimin üzerinden 7 gün geçtiyse tüm kayıtların yedeği bu adrese e-postayla gönderilir. E-posta kutusu da aynı sunucuda durduğu için ayda bir "Yedek indir" ile kendi cihazınıza da yedek almaya devam edin.</p>
 </form></details>
 <?=og_panel($C,$S)?>
+<?=so_panel($db,$C)?>
 <?php }
 
 /* ---------- Giderler ---------- */
