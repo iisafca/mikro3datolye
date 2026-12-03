@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS products(
 -- Shopier eşitleme (panel-shopier.php): shopier_id = Shopier ürün numarası; shp_state = new (onay bekliyor) / ignored (siteye alınmadı) / gone (Shopier'den kalktı, bildirim bekliyor) / off (kalktı, görüldü);
 -- shp_data = son eşitlemede Shopier'de görülen ad, fiyat, açıklama özeti ve ilk fotoğraf (yalnız Shopier'de değişen alanlar siteye yazılır).
 -- settings: shp_v, shp_last (son eşitleme), shp_upd (güncellenen ürün adları), shp_err (son hata).
--- settings: yilbasi (1 = yılbaşı teması açık), yilbasi_not (üst şerit yazısı; boşsa hazır yazı). Bkz. site/yilbasi.php.
+-- settings: ozelgun_mod (oto|kapali), ozelgun_gun (kaç gün önce, varsayılan 14), ozelgun_kapali (kullanılmayan temalar, virgüllü), ozelgun_erken (şimdiden açılan tema|son gün), ozelgun_not_<tema> (üst şerit yazısı). Eski yilbasi/yilbasi_not yalnız ozelgun_mod yokken okunur. Bkz. site/ozelgun.php.
 
 -- Stok: filament ve diğer malzemeler. Birim maliyet = pack_price / pack_size (örn. 650 ₺ / 1000 g).
 CREATE TABLE IF NOT EXISTS materials(

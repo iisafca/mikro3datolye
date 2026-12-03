@@ -1,0 +1,56 @@
+/* Özel gün temaları. Yalnızca bir tema açıkken (ya da ?tema=... önizlemesinde) yüklenir; renkler ve süsler ozelgun.php'nin
+   sayfaya yazdığı --og-* değişkenlerinden gelir. */
+
+/* Üst duyuru şeridi */
+.og-bar{position:relative;z-index:41;background:var(--og-a);color:#fff6e5;font:600 .92rem/1.35 var(--f-body);
+  background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 10px,transparent 10px 20px)}
+.og-bar .wrap{display:flex;align-items:center;justify-content:center;gap:10px 14px;flex-wrap:wrap;padding:9px 20px;text-align:center}
+.og-bar a{color:var(--og-b);font-weight:800;text-decoration:none;white-space:nowrap;border-bottom:2px solid currentColor}
+.og-bar a:hover{color:#fff}
+.og-star{flex:none;width:18px;height:18px;background:var(--og-b);-webkit-mask:var(--og-ayr) center/contain no-repeat;mask:var(--og-ayr) center/contain no-repeat;
+  animation:ogTw 2.4s ease-in-out infinite}
+@keyframes ogTw{50%{transform:scale(.72) rotate(20deg);opacity:.7}}
+
+/* Logo süsü (resmi ozelgun.php verir) */
+.logo .mark{position:relative}
+.logo .mark::after{position:absolute;pointer-events:none;filter:drop-shadow(1px 2px 0 rgba(0,0,0,.25))}
+
+/* Başlığın altında ışık zinciri ya da bayrak dizisi (ozelgun.js ekler) */
+.og-sus{position:absolute;left:0;right:0;top:100%;height:22px;overflow:hidden;pointer-events:none;z-index:1;display:flex;justify-content:space-around;padding:0 6px}
+.og-sus::before{content:"";position:absolute;left:0;right:0;top:3px;height:2px;background:#2f3b31;opacity:.85}
+.og-isik i{position:relative;display:block;width:8px;height:12px;margin-top:6px;transform-origin:50% -4px;transform:rotate(-12deg);border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:var(--c);
+  box-shadow:0 0 8px 2px var(--c);animation:ogBlink 1.6s ease-in-out infinite;animation-delay:var(--d)}
+.og-isik i::before{content:"";position:absolute;left:2px;top:-3px;width:4px;height:4px;border-radius:1px;background:#3b463c}
+.og-isik i:nth-child(odd){transform:rotate(12deg)}
+@keyframes ogBlink{50%{opacity:.35;box-shadow:0 0 2px 0 var(--c)}}
+.og-bayrak::before{background:#8a8a8a}
+.og-bayrak i{display:block;width:13px;height:15px;margin-top:4px;background:var(--c);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;
+  animation:ogSway 3s ease-in-out infinite;animation-delay:var(--d);filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
+@keyframes ogSway{50%{transform:rotate(7deg)}}
+.top.open .og-sus{display:none}
+
+/* Uçuşan kar / kalp / yaprak / konfeti / yıldız */
+.og-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:35;color:var(--og-p);--og-acik:0}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .og-fx{color:var(--og-pa);--og-acik:1}}
+:root[data-theme=light] .og-fx{color:var(--og-pa);--og-acik:1}
+
+/* Giriş bölümündeki polaroidlerin üstü (yalnızca yılbaşında kar) */
+.hero-art .pola::before{position:absolute;left:-5px;right:-5px;top:-10px;height:22px;z-index:2;pointer-events:none;filter:drop-shadow(0 2px 1px rgba(20,40,70,.18))}
+.hero-art .float-badge .tag{background:var(--og-c);color:var(--og-ci)}
+
+/* Kayan şerit: temanın rengi, ayraç olarak temanın simgesi */
+.marquee{background:var(--og-c);color:var(--og-ci)}
+.marquee i{font-size:0;display:inline-flex;align-items:center}
+.marquee i::before{content:"";display:inline-block;width:24px;height:24px;background:currentColor;-webkit-mask:var(--og-ayr) center/contain no-repeat;mask:var(--og-ayr) center/contain no-repeat}
+.pill.og{background:var(--og-b);color:var(--og-bi)}
+
+@media(max-width:640px){
+  .og-bar{font-size:.84rem}
+  .og-bar .wrap{display:block;padding:8px 14px;line-height:1.4}
+  .og-bar a{margin-left:6px}
+  .og-star{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .og-fx{display:none}
+  .og-isik i,.og-bayrak i,.og-star{animation:none}
+}

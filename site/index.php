@@ -1,4 +1,4 @@
-<?php require 'config.php'; require 'urun-ortak.php'; require 'yazi-ortak.php'; require 'yilbasi.php';
+<?php require 'config.php'; require 'urun-ortak.php'; require 'yazi-ortak.php'; require 'ozelgun.php';
 /* Ana sayfa. Tasarım: Google Stitch taslağından uyarlandı; ürünler, kategoriler ve fotoğraflar panelden gelir. */
 $wa     = WA;
 $waMsg  = $wa . '?text=' . rawurlencode('Merhaba, kişiye özel bir ürün hakkında bilgi almak istiyorum.');
@@ -16,7 +16,7 @@ $pics = $db->query("SELECT * FROM products WHERE active=1 AND image IS NOT NULL 
 $catImg = []; foreach($pics as $p) if(!isset($catImg[$p['category']])) $catImg[$p['category']] = $p['image'];
 $catNum = $db->query("SELECT category, COUNT(*) FROM products WHERE active=1 GROUP BY category")->fetchAll(PDO::FETCH_KEY_PAIR);
 $aboutPic = $pics[2] ?? $pics[0] ?? null;
-$yb = ybAcik($db);   // yılbaşı teması (panelden açılır)
+$og = ogAktif($db);   // özel gün teması (takvime göre ya da panelden)
 
 // --- SEO: başlık, açıklama, paylaşım görseli ve yapısal veri ---
 $seoTitle = 'Kişiye Özel 3D Baskı Hediyelik ve Dekorasyon | Mikro 3D Atölye';
@@ -44,6 +44,7 @@ function ic($n){
     'chat'=>'<path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.2A8.5 8.5 0 1 1 20 11.5z"/>',
     'star'=>'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6-4.5-4.1 6-.7z"/>',
     'gift'=>'<rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="M3 12h18M12 8v13M12 8c-1.6-3.2-5.4-4-6.2-2s2.2 2 6.2 2zm0 0c1.6-3.2 5.4-4 6.2-2s-2.2 2-6.2 2z"/>',
+    'heart'=>'<path d="M12 20s-7.5-4.6-9-9.6C2 6.9 4.3 4 7.4 4c2 0 3.5 1.1 4.6 2.7C13.1 5.1 14.6 4 16.6 4 19.7 4 22 6.9 21 10.4 19.5 15.4 12 20 12 20z"/>',
     'tag'=>'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
     'drop'=>'<path d="M12 3c3.2 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.8-6.8 6-11z"/>',
     'ruler'=>'<path d="M3 17L17 3l4 4L7 21z"/><path d="M7.5 12.5l2 2M10.5 9.5l2 2M13.5 6.5l2 2"/>',
@@ -92,8 +93,8 @@ function loadAnalytics(){
 <meta name="theme-color" content="#f5edda" media="(prefers-color-scheme: light)">
 <link rel="preload" href="barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>(function(){var d=document.documentElement,K="m3d_tema",C={dark:"#1b1931",light:"#f5edda"};function sys(){return window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}function bar(){var t=d.getAttribute("data-theme"),m=document.querySelectorAll("meta[name=theme-color]");for(var i=0;i<m.length;i++)m[i].content=t?C[t]:(/light/.test(m[i].media)?C.light:C.dark)}var s=null;try{s=localStorage.getItem(K)}catch(e){}if(s==="light"||s==="dark"){d.setAttribute("data-theme",s);bar()}window.temaDegis=function(){var n=(d.getAttribute("data-theme")||sys())==="light"?"dark":"light";try{if(n===sys()){d.removeAttribute("data-theme");localStorage.removeItem(K)}else{d.setAttribute("data-theme",n);localStorage.setItem(K,n)}}catch(e){d.setAttribute("data-theme",n)}bar()}})();</script>
-<link rel="stylesheet" href="site.css?v=13"><?= ybHead($db) ?></head><body>
-<?= ybBar($db,'#urunler') ?>
+<link rel="stylesheet" href="site.css?v=13"><?= ogHead($db) ?></head><body>
+<?= ogBar($db,'#urunler') ?>
 
 <header class="top" id="top"><div class="wrap">
   <a class="logo" href="./" aria-label="Mikro 3D Atölye ana sayfa"><span class="mark" aria-hidden="true"></span><span><b>Mikro 3D Atölye</b><small>Kişiye özel 3D baskı</small></span></a>
@@ -105,20 +106,20 @@ function loadAnalytics(){
 <main>
 <section class="hero torn-b"><div class="wrap">
   <div class="hero-txt">
-    <div class="hero-kick"><?php if($yb): ?><span class="pill yb"><?= ic('gift') ?>Yeni yıla özel hediyeler</span><?php else: ?><span class="pill"><?= ic('star') ?>Bursa'da butik 3D baskı atölyesi</span><?php endif; ?><span class="eyebrow">Fikirden ürüne</span></div>
+    <div class="hero-kick"><?php if($og): ?><span class="pill og"><?= ic($og['ikon']) ?><?= h($og['pill']) ?></span><?php else: ?><span class="pill"><?= ic('star') ?>Bursa'da butik 3D baskı atölyesi</span><?php endif; ?><span class="eyebrow">Fikirden ürüne</span></div>
     <h1>Bir fikirle başlar,<br> <span class="hl">3D baskıyla</span><br> gerçeğe dönüşür.</h1>
     <p class="sub">Kişiye özel hediyelikler, özgün ev dekorasyonu ve günlük hayatı kolaylaştıran tasarımlar üreten butik bir 3D baskı atölyesi. Fikrinizi birlikte ürüne dönüştürelim.</p>
     <div class="acts"><a class="btn berry" href="#urunler">Ürünlere bak <?= ic('arrow') ?></a><a class="btn dark" href="#ozel"><?= ic('pen') ?>Özel tasarım iste</a></div>
     <ul class="stats"><li><b>İsme özel</b><small>Kişisel dokunuş</small></li><li><b>Renk sizden</b><small>Stoktaki renklerden</small></li><li><b>Atölyede</b><small>Kendi üretimimiz</small></li></ul>
   </div>
   <?php if($pics): ?><div class="hero-art">
-    <span class="float-badge"><span class="tag sun"><?= $yb?'Yılbaşı hediyesi':'Kişiye özel' ?></span></span>
+    <span class="float-badge"><span class="tag sun"><?= h($og?$og['rozet']:'Kişiye özel') ?></span></span>
     <?= pola($pics[0],'p'.(isset($pics[1])?'1':'2'),tl($pics[0]['price']),true) ?>
     <?php if(isset($pics[1])) echo pola($pics[1],'p2',tl($pics[1]['price'])); ?>
   </div><?php endif; ?>
 </div></section>
 
-<div class="marquee" aria-hidden="true"><div class="track"><?php for($r=0;$r<2;$r++): foreach(array_merge($yb?[['gift','Yeni yıl hediyesi']]:[],[['tag','İsme özel tasarım'],['bulb','Ledli isimlik'],['drop','Renk sizden'],['printer','Atölyede basılır'],['layers','PLA • PETG • TPU']]) as [$i,$w]): ?><span><?= ic($i) ?><?= h($w) ?></span><i>•</i><?php endforeach; endfor; ?></div></div>
+<div class="marquee" aria-hidden="true"><div class="track"><?php for($r=0;$r<2;$r++): foreach(array_merge($og?[[$og['ikon'],$og['serit']]]:[],[['tag','İsme özel tasarım'],['bulb','Ledli isimlik'],['drop','Renk sizden'],['printer','Atölyede basılır'],['layers','PLA • PETG • TPU']]) as [$i,$w]): ?><span><?= ic($i) ?><?= h($w) ?></span><i>•</i><?php endforeach; endfor; ?></div></div>
 
 <section class="sec about" id="atolye"><div class="wrap">
   <div class="sec-head center"><span class="eyebrow">Hakkımızda</span><h2>Her ürün, bir fikirden doğar</h2><p class="lead">Mikro 3D Atölye, Bursa'da butik bir 3D baskı atölyesi. Ürünleri FDM yöntemiyle, Creality Ender 3 V3 CoreXZ yazıcıda basıyoruz. Hazır modelleri ihtiyacınıza göre uyarlıyor, gerektiğinde yeni tasarımlar hazırlıyoruz.</p></div>
