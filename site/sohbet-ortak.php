@@ -64,24 +64,37 @@ function so_temizle($db,$zorla=false){
 function so_b64u($b){ return rtrim(strtr(base64_encode($b),'+/','-_'),'='); }
 function so_ayar($db,$k){ $q=$db->prepare("SELECT v FROM settings WHERE k=?"); $q->execute([$k]); return $q->fetchColumn(); }
 // Sunucunun bildirim anahtarı (P-256). İlk kullanımda üretilir; settings'e 32 baytlık gizli kısım ve açık anahtar yazılır.
+function so_vapid_uret($db){
+  if(!function_exists('openssl_pkey_new')) return false;
+  // Bazı sunucularda OpenSSL ayar dosyası bulunamaz; bilinen yerler sırayla denenir
+  $o=['curve_name'=>'prime256v1','private_key_type'=>OPENSSL_KEYTYPE_EC]; $k=@openssl_pkey_new($o);
+  foreach(['/etc/pki/tls/openssl.cnf','/etc/ssl/openssl.cnf','/usr/lib/ssl/openssl.cnf','/usr/local/ssl/openssl.cnf','/opt/cpanel/ea-openssl11/etc/pki/tls/openssl.cnf'] as $c)
+    if(!$k && @is_file($c)) $k=@openssl_pkey_new($o+['config'=>$c]);
+  if(!$k) return false;
+  $e=openssl_pkey_get_details($k)['ec']; $p=fn($x)=>str_pad($x,32,"\0",STR_PAD_LEFT);
+  $q=$db->prepare("REPLACE INTO settings(k,v) VALUES(?,?)");
+  $q->execute(['sohbet_vapid_d',so_b64u($p($e['d']))]); $q->execute(['sohbet_vapid_pub',so_b64u("\x04".$p($e['x']).$p($e['y']))]);
+  $db->exec("DELETE FROM chat_push");                 // eski anahtarla alınmış abonelikler artık geçersiz
+  return true;
+}
+// Anahtar çiftini kendi kendine sınar: imzala, açık anahtarla doğrula. Bozuksa yenisini üretir (bir kez).
 function so_vapid($db){
   static $v=null; if($v) return $v;
-  $d=so_ayar($db,'sohbet_vapid_d'); $pub=so_ayar($db,'sohbet_vapid_pub');
-  if(!$d || !$pub){
-    if(!function_exists('openssl_pkey_new')) return null;
-    // Bazı sunucularda OpenSSL ayar dosyası bulunamaz; bilinen yerler sırayla denenir
-    $o=['curve_name'=>'prime256v1','private_key_type'=>OPENSSL_KEYTYPE_EC]; $k=@openssl_pkey_new($o);
-    foreach(['/etc/pki/tls/openssl.cnf','/etc/ssl/openssl.cnf','/usr/lib/ssl/openssl.cnf','/usr/local/ssl/openssl.cnf','/opt/cpanel/ea-openssl11/etc/pki/tls/openssl.cnf'] as $c)
-      if(!$k && @is_file($c)) $k=@openssl_pkey_new($o+['config'=>$c]);
-    if(!$k) return null;
-    $e=openssl_pkey_get_details($k)['ec']; $p=fn($x)=>str_pad($x,32,"\0",STR_PAD_LEFT);
-    $d=so_b64u($p($e['d'])); $pub=so_b64u("\x04".$p($e['x']).$p($e['y']));
-    $q=$db->prepare("REPLACE INTO settings(k,v) VALUES(?,?)"); $q->execute(['sohbet_vapid_d',$d]); $q->execute(['sohbet_vapid_pub',$pub]);
-  }
   $raw=fn($x)=>base64_decode(strtr($x,'-_','+/'));
-  $der=hex2bin('30770201010420').$raw($d).hex2bin('a00a06082a8648ce3d030107a144034200').$raw($pub);   // SEC1 EC özel anahtar
-  $pem="-----BEGIN EC PRIVATE KEY-----\n".chunk_split(base64_encode($der),64,"\n")."-----END EC PRIVATE KEY-----\n";
-  return $v=['pem'=>$pem,'pub'=>$pub];
+  for($i=0;$i<2;$i++){
+    $d=so_ayar($db,'sohbet_vapid_d'); $pub=so_ayar($db,'sohbet_vapid_pub');
+    if(!$d || !$pub || strlen($raw($pub))!==65 || strlen($raw($d))!==32){ if(!so_vapid_uret($db)) return null; continue; }
+    $der=hex2bin('30770201010420').$raw($d).hex2bin('a00a06082a8648ce3d030107a144034200').$raw($pub);   // SEC1 EC özel anahtar
+    $pem="-----BEGIN EC PRIVATE KEY-----\n".chunk_split(base64_encode($der),64,"\n")."-----END EC PRIVATE KEY-----\n";
+    $iz=substr(sha1($pub),0,12);
+    if(so_ayar($db,'sohbet_vapid_ok')===$iz) return $v=['pem'=>$pem,'pub'=>$pub];
+    $spki=hex2bin('3059301306072a8648ce3d020106082a8648ce3d030107034200').$raw($pub);
+    $ppem="-----BEGIN PUBLIC KEY-----\n".chunk_split(base64_encode($spki),64,"\n")."-----END PUBLIC KEY-----\n";
+    if(@openssl_sign('deneme',$sig,$pem,OPENSSL_ALGO_SHA256) && @openssl_verify('deneme',$sig,$ppem,OPENSSL_ALGO_SHA256)===1){
+      $db->prepare("REPLACE INTO settings(k,v) VALUES('sohbet_vapid_ok',?)")->execute([$iz]); return $v=['pem'=>$pem,'pub'=>$pub]; }
+    if($i===0 && !so_vapid_uret($db)) return null;
+  }
+  return null;
 }
 // Bildirim servisine gösterilen imzalı kimlik (ES256 JWT)
 function so_vapid_jwt($db,$aud){

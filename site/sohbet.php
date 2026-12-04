@@ -782,20 +782,30 @@ html,body{height:100%}
   // Kullanıcıya açık ve kalıcı geri bildirim (otomatik yenilemede kaybolmasın diye pencere ile)
   function bilMesaj(t){ alert(t); }
   function bekle(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
-  function abonelik(){ var key=b64(VK), op={userVisibleOnly:true,applicationServerKey:key};
+  function abonelik(){ var key=b64(VK), op={userVisibleOnly:true,applicationServerKey:key}, ilkHata=null;
     function dene1(){ return kayit.pushManager.subscribe(op); }
-    return dene1().catch(function(e){
-      // farklı anahtarla kalmış eski bir abonelik varsa silinir; servis anlık cevap vermediyse (AbortError) biraz bekleyip yeniden denenir
-      return kayit.pushManager.getSubscription().catch(function(){ return null; }).then(function(s){
-        return (s?s.unsubscribe():bekle(1500)).then(dene1);
-      }).catch(function(){ throw e; });
+    // 1) Sunucunun anahtarı geçerli bir P-256 anahtarı mı?
+    var kontrol=(window.crypto && crypto.subtle) ? crypto.subtle.importKey('raw',key,{name:'ECDH',namedCurve:'P-256'},true,[]).then(function(){},function(){
+      throw new Error('Sunucunun bildirim anahtarı geçersiz görünüyor. Sayfayı yenileyip tekrar deneyin; düzelmezse bana haber verin.'); }) : Promise.resolve();
+    return kontrol.then(dene1).catch(function(e){
+      if(/[ğüşıöçİ]/i.test(e.message||'')) throw e;
+      ilkHata=e;
+      // 2) Eski/bozuk kalmış abonelik varsa silinip biraz beklenir ve yeniden denenir
+      return kayit.pushManager.getSubscription().catch(function(){ return null; })
+        .then(function(s){ return s?s.unsubscribe().catch(function(){}):null; }).then(function(){ return bekle(1500); }).then(dene1);
+    }).catch(function(e){
+      if(/[ğüşıöçİ]/i.test(e.message||'')) throw e;
+      // 3) Son çare: bildirim görevlisini tamamen kaldırıp sıfırdan kurar, öyle dener
+      return kayit.unregister().catch(function(){}).then(function(){ return navigator.serviceWorker.register('sohbet-sw.js',{scope:'sohbet'}); })
+        .then(function(){ return navigator.serviceWorker.ready; }).then(function(r){ kayit=r; return dene1(); })
+        .catch(function(e2){ var x=ilkHata||e2; if(e2 && e2.message && e2.message!==x.message) x.ek=e2.name+' – '+e2.message; throw x; });
     }); }
   // Tarayıcının bildirim servisine ulaşılamadığında (AbortError) kişiye ne yapacağını söyler
   function servisYok(){
     var ua=navigator.userAgent, brave=navigator.brave && navigator.brave.isBrave ? navigator.brave.isBrave() : Promise.resolve(false);
     return brave.then(function(isB){
       if(isB) return 'Brave tarayıcı bildirim servisini kapalı tutuyor.\n\nAdres çubuğuna brave://settings/privacy yazın, "Anlık mesajlaşma için Google hizmetlerini kullan" (Use Google services for push messaging) ayarını açın, tarayıcıyı kapatıp açın ve tekrar deneyin.';
-      var m='Tarayıcı kendi bildirim servisine ulaşamadı (sorun sitede değil, cihaz/tarayıcı tarafında).\n\nŞunları deneyin:\n';
+      var m='Tarayıcı kendi bildirim servisine (Google / Microsoft) ulaşamadı.\n\nHem telefonda hem bilgisayarda aynı hata çıkıyorsa en olası neden evdeki internet: modemde ya da ağda çalışan bir reklam engelleyici (Pi-hole, AdGuard, NextDNS, modemin reklam / zararlı site engelleme özelliği) Google\'ın bildirim sunucusunu (mtalk.google.com, fcm.googleapis.com) engelliyor olabilir.\n\nŞunları deneyin:\n• Telefonda Wi-Fi\'yi kapatıp mobil veriyle tekrar deneyin. Mobil veride çalışıyorsa sorun ev ağındadır; engelleyicide bu iki adrese izin verin.\n';
       if(/SamsungBrowser/.test(ua)) m+='• Samsung Internet yerine Chrome ile açın (Chrome > menü > Ana ekrana ekle / Uygulamayı yükle).\n';
       else if(/Android/.test(ua)) m+='• Telefonun Ayarlar > Bağlantılar > Diğer bağlantı ayarları > Özel DNS kısmı açıksa (ör. reklam engelleyici DNS) kapatıp deneyin.\n• Google Play Hizmetleri\'nin güncel ve açık olduğundan emin olun.\n';
       else m+='• Reklam / izleyici engelleyici eklenti ya da program varsa bu site için kapatın (Google\'ın bildirim sunucusunu engelliyor olabilir).\n• Gizli (InPrivate / Incognito) pencerede değil, normal pencerede açın.\n';
@@ -824,7 +834,7 @@ html,body{height:100%}
       });
     }).catch(function(e){ var m=(e&&e.message)||String(e||'');
       if(e && (e.name==='AbortError' || /push service|retrieving push|Registration failed/i.test(m)))
-        return servisYok().then(function(t){ bilMesaj('Bildirimler açılamadı.\n\n'+t+'\n\n(Tarayıcının verdiği hata: '+e.name+' – '+m+')'); });
+        return servisYok().then(function(t){ bilMesaj('Bildirimler açılamadı.\n\n'+t+'\n\n(Tarayıcının verdiği hata: '+e.name+' – '+m+(e.ek?' / '+e.ek:'')+')'); });
       bilMesaj(/[ğüşıöçİ]/i.test(m)?m:'Bildirimler açılamadı.\n\nTarayıcının verdiği hata: '+((e&&e.name)?e.name+' – ':'')+m); })
       .then(function(){ bil.disabled=false; bilDurum(); });
   };
