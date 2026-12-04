@@ -21,14 +21,18 @@ self.addEventListener('push', function (e) {
       return self.registration.pushManager.getSubscription().then(function (s) { if (s) return s.unsubscribe(); });
     }
     var bakiyor = pencereler.some(function (c) { return c.visibilityState === 'visible' && c.focused; });
-    return rozet(d ? d.toplam : 0).then(function () {
+    var dene = d && d.dene ? self.registration.showNotification('Bildirimler çalışıyor ✓', {
+      body: 'Yeni mesaj gelince bu cihazda böyle bildirim göreceksiniz.', tag: 'dene', icon: IKON, badge: ROZET, data: { k: '' }
+    }) : Promise.resolve();
+    return Promise.all([dene, rozet(d ? d.toplam : 0)]).then(function () {
       if (bakiyor) return;
+      if (d && d.dene && !d.k.length) return;
       if (!d) return self.registration.showNotification('Sohbet', { body: 'Yeni mesaj var.', tag: 'so', icon: IKON, badge: ROZET, data: { k: '' } });
       return self.registration.getNotifications().then(function (acik) {
         var var_ = {}; d.k.forEach(function (k) { var_[k.k] = 1; });
-        acik.forEach(function (n) { if (!var_[n.tag]) n.close(); });    // başka cihazda okunanlar kalkar
+        acik.forEach(function (n) { if (!var_[n.tag] && n.tag !== 'dene') n.close(); });    // başka cihazda okunanlar kalkar
         return Promise.all(d.k.slice(0, 4).map(function (k, i) {
-          var baslik = k.k === 'g' ? k.kim + ' · Genel' : k.kim;
+          var baslik = k.bahs ? k.kim + ' sizden bahsetti · Genel' : k.k === 'g' ? k.kim + ' · Genel' : k.kim;
           var govde = (k.n > 1 ? k.n + ' yeni mesaj · ' : '') + k.t;
           return self.registration.showNotification(baslik, {
             body: govde, tag: k.k, renotify: i === 0, icon: IKON, badge: ROZET,

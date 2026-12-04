@@ -8,7 +8,7 @@
 function so_tablolar($db){
   static $ok=false; if($ok) return; $ok=true;
   try{ $v=$db->query("SELECT v FROM settings WHERE k='sohbet_v'")->fetchColumn(); }catch(Throwable $e){ $v=false; }
-  if($v==='4') return;
+  if($v==='5') return;
   $db->exec("CREATE TABLE IF NOT EXISTS settings(k VARCHAR(40) PRIMARY KEY, v VARCHAR(255) NOT NULL) CHARSET=utf8mb4");
   $db->exec("CREATE TABLE IF NOT EXISTS chat_users(id INT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(30) NOT NULL, name VARCHAR(60) NOT NULL,
     pass VARCHAR(255) NOT NULL, active TINYINT(1) NOT NULL DEFAULT 1, seen INT NOT NULL DEFAULT 0, bakti INT NOT NULL DEFAULT 0, created INT NOT NULL DEFAULT 0, UNIQUE KEY u_username(username)) CHARSET=utf8mb4");
@@ -22,10 +22,13 @@ function so_tablolar($db){
   try{ $db->exec("ALTER TABLE chat_msgs ADD COLUMN ek VARCHAR(100) NOT NULL DEFAULT ''"); }catch(Throwable $e){}
   // Emoji tepkileri: kişi başına mesaj başına bir tepki. tv: mesajın tepkileri en son ne zaman değişti (ms), açık sayfalar buna bakıp günceller
   try{ $db->exec("ALTER TABLE chat_msgs ADD COLUMN tv BIGINT NOT NULL DEFAULT 0"); }catch(Throwable $e){}
+  // yanit: yanıtlanan mesajın id'si; duz: düzenlenme zamanı; sil: silindi. yaz_k/yaz_at: kişi şu konuşmada yazıyor
+  foreach(["chat_msgs ADD COLUMN yanit INT NOT NULL DEFAULT 0","chat_msgs ADD COLUMN duz INT NOT NULL DEFAULT 0","chat_msgs ADD COLUMN sil TINYINT(1) NOT NULL DEFAULT 0",
+    "chat_users ADD COLUMN yaz_k VARCHAR(20) NOT NULL DEFAULT ''","chat_users ADD COLUMN yaz_at INT NOT NULL DEFAULT 0"] as $x){ try{ $db->exec("ALTER TABLE $x"); }catch(Throwable $e){} }
   $db->exec("CREATE TABLE IF NOT EXISTS chat_tepki(msg_id INT NOT NULL, user_id INT NOT NULL, e VARCHAR(32) NOT NULL, z INT NOT NULL DEFAULT 0, PRIMARY KEY(msg_id,user_id)) CHARSET=utf8mb4");
   $db->exec("CREATE TABLE IF NOT EXISTS chat_push(id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, eh CHAR(64) NOT NULL, endpoint TEXT NOT NULL,
     created INT NOT NULL, UNIQUE KEY u_eh(eh), INDEX k_user(user_id)) CHARSET=utf8mb4");
-  $db->prepare("REPLACE INTO settings(k,v) VALUES('sohbet_v','4')")->execute();
+  $db->prepare("REPLACE INTO settings(k,v) VALUES('sohbet_v','5')")->execute();
 }
 function so_kullanicilar($db){ so_tablolar($db); return $db->query("SELECT id,username,name,active,seen,created FROM chat_users ORDER BY active DESC, name")->fetchAll(); }
 function so_kanal_dm($a,$b){ $a=(int)$a; $b=(int)$b; return 'd:'.min($a,$b).'-'.max($a,$b); }
@@ -65,7 +68,11 @@ function so_vapid($db){
   $d=so_ayar($db,'sohbet_vapid_d'); $pub=so_ayar($db,'sohbet_vapid_pub');
   if(!$d || !$pub){
     if(!function_exists('openssl_pkey_new')) return null;
-    $k=@openssl_pkey_new(['curve_name'=>'prime256v1','private_key_type'=>OPENSSL_KEYTYPE_EC]); if(!$k) return null;
+    // Bazı sunucularda OpenSSL ayar dosyası bulunamaz; bilinen yerler sırayla denenir
+    $o=['curve_name'=>'prime256v1','private_key_type'=>OPENSSL_KEYTYPE_EC]; $k=@openssl_pkey_new($o);
+    foreach(['/etc/pki/tls/openssl.cnf','/etc/ssl/openssl.cnf','/usr/lib/ssl/openssl.cnf','/usr/local/ssl/openssl.cnf','/opt/cpanel/ea-openssl11/etc/pki/tls/openssl.cnf'] as $c)
+      if(!$k && @is_file($c)) $k=@openssl_pkey_new($o+['config'=>$c]);
+    if(!$k) return null;
     $e=openssl_pkey_get_details($k)['ec']; $p=fn($x)=>str_pad($x,32,"\0",STR_PAD_LEFT);
     $d=so_b64u($p($e['d'])); $pub=so_b64u("\x04".$p($e['x']).$p($e['y']));
     $q=$db->prepare("REPLACE INTO settings(k,v) VALUES(?,?)"); $q->execute(['sohbet_vapid_d',$d]); $q->execute(['sohbet_vapid_pub',$pub]);
@@ -97,8 +104,13 @@ function so_push($db,$kanal,$gonderen){
   if($kanal==='g') $q=$db->prepare("SELECT p.id,p.endpoint FROM chat_push p JOIN chat_users u ON u.id=p.user_id WHERE u.active=1 AND u.id<>? AND u.bakti<?");
   else{ preg_match('/^d:(\d+)-(\d+)$/',$kanal,$m); $o=(int)$m[1]===(int)$gonderen?(int)$m[2]:(int)$m[1];
     $q=$db->prepare("SELECT p.id,p.endpoint FROM chat_push p JOIN chat_users u ON u.id=p.user_id WHERE u.active=1 AND u.id=? AND u.bakti<?"); $gonderen=$o; }
-  $q->execute([(int)$gonderen,$now-8]); $L=$q->fetchAll(); if(!$L) return 0;
-  $v=so_vapid($db); if(!$v || !function_exists('curl_init')) return 0;
+  $q->execute([(int)$gonderen,$now-8]); return so_push_gonder($db,$q->fetchAll())['giden'];
+}
+// Verilen abonelik satırlarına bildirim sinyali yollar. Dönen: ['giden'=>başarılı sayısı, 'kod'=>[servisin cevap kodları]]
+function so_push_gonder($db,$L){
+  $sonuc=['giden'=>0,'kod'=>[]]; if(!$L) return $sonuc;
+  $v=so_vapid($db); if(!$v){ $sonuc['kod'][]='anahtar yok'; return $sonuc; }
+  if(!function_exists('curl_init')){ $sonuc['kod'][]='curl yok'; return $sonuc; }
   $mh=curl_multi_init(); $H=[]; $jwt=[];
   foreach($L as $p){
     if(!so_push_adres_ok($p['endpoint'])) continue;
@@ -109,12 +121,11 @@ function so_push($db,$kanal,$gonderen){
     curl_multi_add_handle($mh,$c); $H[(int)$p['id']]=$c;
   }
   do{ $st=curl_multi_exec($mh,$run); if($run) curl_multi_select($mh,1); }while($run && $st===CURLM_OK);
-  $giden=0;
-  foreach($H as $id=>$c){ $code=(int)curl_getinfo($c,CURLINFO_HTTP_CODE);
+  foreach($H as $id=>$c){ $code=(int)curl_getinfo($c,CURLINFO_HTTP_CODE); $sonuc['kod'][]=$code?:('bağlantı: '.curl_error($c));
     if($code===404 || $code===410) $db->prepare("DELETE FROM chat_push WHERE id=?")->execute([$id]);   // cihaz aboneliği bitmiş
-    elseif($code>=200 && $code<300) $giden++;
+    elseif($code>=200 && $code<300) $sonuc['giden']++;
     curl_multi_remove_handle($mh,$c); curl_close($c); }
-  curl_multi_close($mh); return $giden;
+  curl_multi_close($mh); return $sonuc;
 }
 
 /* ---------- Panel ---------- */
