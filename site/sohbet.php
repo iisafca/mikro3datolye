@@ -89,6 +89,8 @@ if(isset($_POST['cik']) && hash_equals($_SESSION['csrf'],(string)($_POST['csrf']
   so_cerez('',1); $_SESSION=[]; session_regenerate_id(true); header('Location: sohbet'); exit;
 }
 $ben=so_ben($db);
+// Sürüm damgası: dosyalar yenilenince (deploy) değişir; açık uygulama "Yeni sürüm" düğmesini gösterir.
+$SV=substr(md5(@filemtime(__FILE__).'|'.@filemtime(__DIR__.'/sohbet-ortak.php').'|'.@filemtime(__DIR__.'/sohbet-sw.js')),0,8);
 
 /* ---------- API ---------- */
 if(isset($_GET['api'])){
@@ -275,7 +277,7 @@ if(isset($_GET['api'])){
   $gordu=0;   // özel konuşmada karşı tarafın en son okuduğu mesaj
   if($k!=='g'){ preg_match('/^d:(\d+)-(\d+)$/',$k,$mm); $o=(int)$mm[1]===$me?(int)$mm[2]:(int)$mm[1];
     $q=$db->prepare("SELECT son_id FROM chat_read WHERE user_id=? AND kanal=?"); $q->execute([$o,$k]); $gordu=(int)$q->fetchColumn(); }
-  so_json(['k'=>$k,'m'=>$bicim($r),'deg'=>$deg,'yaz'=>$yaz,'gordu'=>$gordu,'tv'=>$tvS,'dahaVar'=>$dahaVar,'genel'=>$ok['g']??0,'genelBahs'=>isset($ok['g'])?so_bahs_say($db,$me,$ben['name'])[0]:0,'kisi'=>$kisi,'sonId'=>$sonId,'sonKim'=>$sonKim?($ad()[$sonKim]??''):'']);
+  so_json(['k'=>$k,'m'=>$bicim($r),'deg'=>$deg,'yaz'=>$yaz,'gordu'=>$gordu,'tv'=>$tvS,'dahaVar'=>$dahaVar,'genel'=>$ok['g']??0,'genelBahs'=>isset($ok['g'])?so_bahs_say($db,$me,$ben['name'])[0]:0,'kisi'=>$kisi,'sonId'=>$sonId,'sonKim'=>$sonKim?($ad()[$sonKim]??''):'','v'=>$SV]);
 }
 $C=h($_SESSION['csrf']);
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex, nofollow">
@@ -368,6 +370,7 @@ html,body{height:100%}
 .so-kayok{position:absolute;top:50%;left:-34px;transform:translateY(-50%);font-size:1.2rem;color:var(--acc);opacity:0;pointer-events:none}
 .so-bil[hidden],.so-dene[hidden]{display:none!important}
 .so-dene{white-space:nowrap}
+.so-yenile{white-space:nowrap;font-weight:800}.so-yenile.yeni{background:var(--acc);color:var(--on);border-color:var(--acc)}
 .alinti{all:unset;box-sizing:border-box;display:block;cursor:pointer;border-left:3px solid var(--acc);background:rgba(0,0,0,.2);border-radius:6px;padding:4px 9px;margin:2px 0 5px;font-size:.82rem;max-width:100%}
 .alinti b{display:block;color:var(--acc);font-size:.74rem}
 .alinti span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mut);overflow-wrap:anywhere}
@@ -421,9 +424,9 @@ html,body{height:100%}
 <p class="hint">Hesabınız yoksa sizi davet eden kişiden isteyin.</p></main>
 <?php else: ?>
 <?php $vk=so_vapid($db); ?>
-<div class="so" id="so" data-ad="<?=h($ben['name'])?>" data-me="<?=(int)$ben['id']?>" data-c="<?=$C?>" data-vk="<?=h($vk?$vk['pub']:'')?>">
+<div class="so" id="so" data-ad="<?=h($ben['name'])?>" data-me="<?=(int)$ben['id']?>" data-c="<?=$C?>" data-vk="<?=h($vk?$vk['pub']:'')?>" data-v="<?=$SV?>">
 <header class="so-ust"><h1>Sohbet</h1><span class="ben"><?=h($ben['name'])?></span>
-<button type="button" class="alt so-bil" id="bil" hidden></button><button type="button" class="alt so-dene" id="bilDene" hidden title="Bu cihaza deneme bildirimi gönder">Dene</button>
+<button type="button" class="alt so-yenile" id="yenileBtn" title="Yenile (yeni sürümü yükler)" aria-label="Yenile">↻</button><button type="button" class="alt so-bil" id="bil" hidden></button><button type="button" class="alt so-dene" id="bilDene" hidden title="Bu cihaza deneme bildirimi gönder">Dene</button>
 <form method="post" id="cikis"><input type="hidden" name="csrf" value="<?=$C?>"><input type="hidden" name="cik" value="1"><button class="alt">Çıkış</button></form></header>
 <nav class="so-yan" id="yan" aria-label="Konuşmalar"></nav>
 <section class="so-ana" aria-live="polite">
@@ -642,7 +645,7 @@ html,body{height:100%}
     fetch('sohbet?api=yenile&k='+encodeURIComponent(K)+'&son='+son+'&tv='+TV+'&oku='+(b?1:0),{credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
       if(d.cikis){ location.reload(); return; }
       if(s!==sira) return;
-      kisiler=d.kisi; genel=d.genel; genelBahs=d.genelBahs||0;
+      yeniSurum(d.v); kisiler=d.kisi; genel=d.genel; genelBahs=d.genelBahs||0;
       if(d.k!==K){ K=d.k; }
       baslik.textContent=adBul(K); document.getElementById('anAc').hidden=K!=='g';
       var alt=altta()||son===0;
@@ -776,6 +779,15 @@ html,body{height:100%}
       .then(function(){ gonderBtn.disabled=false; gonderBtn.textContent=eski; });
   }
   if(!matchMedia('(hover:hover)').matches) metin.placeholder='Mesaj yazın…';
+  /* ---- Yenile: uygulamayı kapatıp açmadan yeni sürümü yükler (yarım mesaj korunur) ---- */
+  var yb=document.getElementById('yenileBtn'), SV=so.dataset.v;
+  function yeniSurum(v){ if(!v || v===SV || yb.classList.contains('yeni')) return;
+    yb.classList.add('yeni'); yb.textContent='↻ Yeni sürüm'; yb.title='Yeni sürüm hazır, yüklemek için dokunun'; }
+  try{ var tas=sessionStorage.getItem('so_taslak'); if(tas){ sessionStorage.removeItem('so_taslak'); if(!metin.value) metin.value=tas; } }catch(e){}
+  yb.onclick=function(){ yb.disabled=true; yb.textContent='↻ …';
+    try{ if(metin.value) sessionStorage.setItem('so_taslak',metin.value); }catch(e){}
+    var g=('serviceWorker' in navigator)?navigator.serviceWorker.getRegistration('sohbet').then(function(r){ return r && r.update(); }).catch(function(){}):null;
+    Promise.race([g,new Promise(function(r){ setTimeout(r,3000); })]).then(function(){ location.reload(); }); };
   document.getElementById('geri').onclick=function(){ so.classList.remove('acik'); };
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) yenile(); });
   window.addEventListener('focus',function(){ yanipDur(); yenile(); });
