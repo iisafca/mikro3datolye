@@ -28,6 +28,8 @@ RewriteRule ^linkler/?$ linkler.php [L,QSA]
 RewriteRule ^sohbet/?$ sohbet.php [L,QSA]
 # İade ve değişim politikası
 RewriteRule ^iade-politikasi/?$ iade.php [L,QSA]
+# Herkese açık 3D baskı maliyet hesaplayıcı
+RewriteRule ^maliyet-hesaplama/?$ maliyet.php [L,QSA]
 # Site haritası ürünlerle birlikte otomatik oluşur
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 # Google Merchant Center ürün dosyası (Merchant Center her gün buradan çeker)

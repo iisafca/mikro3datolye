@@ -22,4 +22,5 @@ if($ys){
 }
 echo '  <url><loc>',x(SITE.'/gizlilik.php'),'</loc></url>',"\n";
 echo '  <url><loc>',x(SITE.'/iade-politikasi'),'</loc></url>',"\n";
+echo '  <url><loc>',x(SITE.'/maliyet-hesaplama'),'</loc></url>',"\n";
 echo '</urlset>',"\n";
