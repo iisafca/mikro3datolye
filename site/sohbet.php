@@ -100,12 +100,13 @@ if(isset($_GET['api'])){
     $yi=array_values(array_unique(array_filter(array_map('intval',array_column($rows,'yanit'))))); $Y=[];
     if($yi) foreach($db->query("SELECT id,user_id,body,ek,sil FROM chat_msgs WHERE id IN(".implode(',',$yi).")")->fetchAll() as $y){
       $t=$y['sil']?'Bu mesaj silindi':preg_replace('/\s+/u',' ',$y['body']); if($t==='' && $y['ek']!=='') $t=substr(explode('|',$y['ek'])[0],-4)==='.gif'?'GIF':'📷 Fotoğraf';
-      $Y[(int)$y['id']]=['id'=>(int)$y['id'],'ad'=>$A[$y['user_id']]??'Silinmiş kullanıcı','t'=>mb_strlen($t)>120?mb_substr($t,0,117).'…':$t]; }
+      $Y[(int)$y['id']]=['sil'=>(int)$y['sil'],'id'=>(int)$y['id'],'ad'=>$A[$y['user_id']]??'Silinmiş kullanıcı','t'=>mb_strlen($t)>120?mb_substr($t,0,117).'…':$t]; }
     return array_map(function($r) use($A,$T,$Y){
     $m=['id'=>(int)$r['id'],'u'=>(int)$r['user_id'],'ad'=>$A[$r['user_id']]??'Silinmiş kullanıcı','t'=>$r['body'],'z'=>(int)$r['created']];
     if(!empty($r['sil'])){ $m['t']=''; $m['sil']=1; return $m; }
     if(!empty($r['duz'])) $m['duz']=1;
-    if(!empty($r['yanit'])) $m['y']=$Y[(int)$r['yanit']]??['id'=>0,'ad'=>'','t'=>'Bu mesaj artık yok'];
+    if(!empty($r['yanit'])){ $m['y']=$Y[(int)$r['yanit']]??['id'=>0,'ad'=>'','t'=>'Bu mesaj artık yok'];
+      if(($r['alinti']??'')!=='' && empty($Y[(int)$r['yanit']]['sil'])){ $m['y']['t']=$r['alinti']; $m['y']['parca']=1; } }
     if(!empty($T[(int)$r['id']])) $m['tp']=$T[(int)$r['id']];
     if(!empty($r['ek'])){ $e=explode('|',$r['ek']); $m['r']=['w'=>(int)($e[1]??0),'h'=>(int)($e[2]??0),'gif'=>substr($e[0],-4)==='.gif']; }
     return $m; },$rows); };
@@ -213,7 +214,8 @@ if(isset($_GET['api'])){
     } elseif($t==='') so_json(['err'=>'Boş mesaj gönderilemez.']);
     $y=(int)($in['y']??0);
     if($y){ $q=$db->prepare("SELECT COUNT(*) FROM chat_msgs WHERE id=? AND kanal=?"); $q->execute([$y,$k]); if(!$q->fetchColumn()) $y=0; }
-    $db->prepare("INSERT INTO chat_msgs(kanal,user_id,body,created,ek,yanit) VALUES(?,?,?,?,?,?)")->execute([$k,$me,$t,$now,$ek,$y]);
+    $al=$y ? trim(preg_replace('/\s+/u',' ',(string)($in['a']??''))) : ''; if(mb_strlen($al)>500) $al=mb_substr($al,0,499).'…';
+    $db->prepare("INSERT INTO chat_msgs(kanal,user_id,body,created,ek,yanit,alinti) VALUES(?,?,?,?,?,?,?)")->execute([$k,$me,$t,$now,$ek,$y,$al]);
     $db->prepare("UPDATE chat_users SET yaz_at=0 WHERE id=?")->execute([$me]);
     // Önce cevabı gönder, bildirimleri ardından yolla (yazan kişi beklemesin)
     $out=json_encode(['ok'=>1,'id'=>(int)$db->lastInsertId()]);
@@ -347,6 +349,12 @@ html,body{height:100%}
 .so-bil svg{width:17px;height:17px;flex:none}
 .so-bil.kapali{background:var(--acc);color:var(--on);border-color:var(--acc)}
 .so-bil.acik{opacity:.8}
+.tp-ac.tp-yan{right:-76px}.m.ben .tp-ac.tp-yan{left:-76px;right:auto}
+.alinti.parca span{font-style:italic}
+.so-secal{position:fixed;z-index:45;all:unset;position:fixed;z-index:45;cursor:pointer;background:var(--acc);color:var(--on);font-weight:800;font-size:.85rem;padding:7px 12px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.so-secal[hidden]{display:none}
+.m.kayir{transition:none}
+.so-kayok{position:absolute;top:50%;left:-34px;transform:translateY(-50%);font-size:1.2rem;color:var(--acc);opacity:0;pointer-events:none}
 .so-bil[hidden],.so-dene[hidden]{display:none!important}
 .so-dene{white-space:nowrap}
 .alinti{all:unset;box-sizing:border-box;display:block;cursor:pointer;border-left:3px solid var(--acc);background:rgba(0,0,0,.2);border-radius:6px;padding:4px 9px;margin:2px 0 5px;font-size:.82rem;max-width:100%}
@@ -408,6 +416,7 @@ html,body{height:100%}
 <div class="so-yazdurum" id="yazDurum" hidden aria-live="polite"></div>
 <p class="so-hata" id="hata" hidden></p>
 <div class="so-emo" id="emo" hidden role="dialog" aria-label="Emoji seç"><nav id="emoSek"></nav><div class="izgara" id="emoIz"></div></div>
+<button type="button" class="so-secal" id="secAl" hidden>❝ Alıntıla</button>
 <div class="tp-bar" id="tpBar" hidden role="dialog" aria-label="Emoji ile yanıtla"></div>
 <div class="so-an" id="an" hidden role="listbox" aria-label="Bahsedilecek kişi"></div>
 <div class="so-ybar" id="yBar" hidden><span id="yBarT"></span><button type="button" id="yBarX" aria-label="Vazgeç" title="Vazgeç (Esc)">✕</button></div>
@@ -467,6 +476,7 @@ html,body{height:100%}
     var is=el('div','tp-is'), M=b._m||{};
     function eylem(ad,fn,c){ var x=el('button',c||'',ad); x.type='button'; x.onclick=function(ev){ ev.stopPropagation(); barKapat(); fn(); }; is.appendChild(x); }
     eylem('↩ Yanıtla',function(){ yanitla(M); });
+    var sp=secim(b); if(sp) eylem('❝ Seçileni alıntıla',function(){ yanitla(M,sp); });
     if(M.t && navigator.clipboard) eylem('Kopyala',function(){ navigator.clipboard.writeText(M.t).catch(function(){}); });
     if(M.u===ME){ eylem('✎ Düzenle',function(){ duzenle(M); }); eylem('Sil',function(){ sil(M); },'kirmizi'); }
     bar.appendChild(is);
@@ -479,6 +489,31 @@ html,body{height:100%}
   document.addEventListener('click',function(e){ if(!bar.hidden && !bar.contains(e.target)) barKapat(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') barKapat(); });
   liste.addEventListener('scroll',function(){ if(!bar.hidden) barKapat(); },{passive:true});
+  // Bir mesajın içinden metin seçilince "Alıntıla" düğmesi çıkar; yalnız seçilen kısım alıntılanır
+  var secAl=document.getElementById('secAl'), secB=null, secT='';
+  function secim(b){ var s=window.getSelection&&getSelection(); if(!s || s.isCollapsed || !s.rangeCount) return '';
+    var t=b.querySelector('.t'); if(!t || !t.contains(s.anchorNode) || !t.contains(s.focusNode)) return ''; return s.toString().trim(); }
+  document.addEventListener('selectionchange',function(){
+    var s=getSelection(), n=s && s.anchorNode, b=n && (n.nodeType===1?n:n.parentNode).closest && (n.nodeType===1?n:n.parentNode).closest('.m');
+    var t=b && liste.contains(b) && !b.classList.contains('silik') ? secim(b) : '';
+    if(!t){ secAl.hidden=true; secB=null; return; }
+    secB=b; secT=t; var r=s.getRangeAt(0).getBoundingClientRect();
+    secAl.hidden=false; secAl.style.top=Math.max(60,r.top-44)+'px'; secAl.style.left=Math.max(8,Math.min(r.left+r.width/2-55,window.innerWidth-130))+'px';
+  });
+  secAl.addEventListener('mousedown',function(e){ e.preventDefault(); });
+  secAl.onclick=function(){ if(secB && secB._m){ var m=secB._m, t=secT; getSelection().removeAllRanges(); secAl.hidden=true; yanitla(m,t); } };
+  liste.addEventListener('scroll',function(){ if(!secAl.hidden) secAl.hidden=true; },{passive:true});
+  // Telefonda mesajı sağa kaydırınca yanıtlanır
+  (function(){ var b=null, x0=0, y0=0, dx=0, yatay=null;
+    liste.addEventListener('touchstart',function(e){ b=e.target.closest('.m'); if(!b || b.classList.contains('silik') || e.target.closest('a,.tp,.alinti')){ b=null; return; }
+      x0=e.touches[0].clientX; y0=e.touches[0].clientY; dx=0; yatay=null; },{passive:true});
+    liste.addEventListener('touchmove',function(e){ if(!b) return; var t=e.touches[0], ddx=t.clientX-x0, ddy=t.clientY-y0;
+      if(yatay===null && (Math.abs(ddx)>8 || Math.abs(ddy)>8)) yatay=Math.abs(ddx)>Math.abs(ddy)*1.5 && ddx>0;
+      if(!yatay) return; dx=Math.max(0,Math.min(90,ddx)); b.classList.add('kayir'); b.style.transform='translateX('+dx+'px)'; },{passive:true});
+    liste.addEventListener('touchend',function(){ if(!b) return; var bb=b; b=null; bb.style.transition='transform .18s'; bb.style.transform='';
+      setTimeout(function(){ bb.style.transition=''; bb.classList.remove('kayir'); },200);
+      if(yatay && dx>=60 && bb._m){ if(navigator.vibrate) navigator.vibrate(12); yanitla(bb._m); } });
+  })();
   // Telefonda mesajın üstüne basılı tutunca açılır
   (function(){ var zt=null, sx=0, sy=0;
     liste.addEventListener('touchstart',function(e){ var b=e.target.closest('.m'); if(!b || e.target.closest('a,.tp')) return; var t=e.touches[0]; sx=t.clientX; sy=t.clientY;
@@ -493,7 +528,7 @@ html,body{height:100%}
     var d=new Date(m.z*1000), b=el('div','m'+(m.u===ME?' ben':'')); b.dataset.id=m.id; MSG[m.id]=b; b._m=m;
     if(m.u!==ME && K==='g') b.appendChild(el('div','kim',m.ad));
     if(m.sil){ b.classList.add('silik'); b.appendChild(el('div','t','🚫 Bu mesaj silindi')); b.appendChild(el('time',null,saat(d))); return b; }
-    if(m.y){ var q=el('button','alinti'); q.type='button'; q.title='Yanıtlanan mesaja git'; q.appendChild(el('b',null,m.y.ad)); q.appendChild(el('span',null,m.y.t));
+    if(m.y){ var q=el('button','alinti'); q.type='button'; q.title='Yanıtlanan mesaja git'; if(m.y.parca) q.classList.add('parca'); q.appendChild(el('b',null,m.y.ad)); q.appendChild(el('span',null,m.y.parca?'“'+m.y.t+'”':m.y.t));
       q.onclick=function(e){ e.stopPropagation(); git(m.y.id); }; b.appendChild(q); }
     if(m.r){ b.classList.add('resli'); var im=el('img','res'); im.src='sohbet?api=dosya&id='+m.id; im.alt=m.r.gif?'GIF':'Fotoğraf'; im.loading='lazy';
       if(m.r.w&&m.r.h){ im.width=m.r.w; im.height=m.r.h; } im.onclick=function(){ buyut(im.src); }; b.appendChild(im); }
@@ -504,6 +539,9 @@ html,body{height:100%}
     var ac=el('button','tp-ac'); ac.type='button'; ac.title='Tepki ver, yanıtla…'; ac.setAttribute('aria-label','Tepki ver, yanıtla, düzenle');
     ac.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="12" r="8"/><path d="M8 14s1.2 1.6 3 1.6 3-1.6 3-1.6M8.5 9.5h.01M13.5 9.5h.01M20 2v5M17.5 4.5h5"/></svg>';
     ac.onclick=function(e){ e.stopPropagation(); barAc(b); }; b.appendChild(ac);
+    var yb=el('button','tp-ac tp-yan'); yb.type='button'; yb.title='Alıntılayarak yanıtla'; yb.setAttribute('aria-label','Alıntılayarak yanıtla');
+    yb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+    yb.onclick=function(e){ e.stopPropagation(); yanitla(m); }; b.appendChild(yb);
     return b;
   }
   function mesaj(m,once){
@@ -521,11 +559,13 @@ html,body{height:100%}
     var ok=+b.dataset.id<=g, x=el('div','gordu'+(ok?' ok':''),ok?'✓✓ Görüldü':'✓ Gönderildi'); b.appendChild(x);
   }
   /* ---- Yanıtlama ve düzenleme şeridi ---- */
-  var yBar=document.getElementById('yBar'), yBarT=document.getElementById('yBarT'), yanitId=0, duzId=0, gonderBtn=document.querySelector('#yaz>button:last-child');
-  function yanitla(m){ ybTemizle(); yanitId=m.id; yBarT.textContent=''; yBarT.appendChild(el('b',null,'↩ '+m.ad+' yanıtlanıyor')); yBarT.appendChild(el('span',null,ozet(m))); yBar.hidden=false; metin.focus(); }
+  var yBar=document.getElementById('yBar'), yBarT=document.getElementById('yBarT'), yanitId=0, yanitParca='', duzId=0, gonderBtn=document.querySelector('#yaz>button:last-child');
+  function yanitla(m,parca){ ybTemizle(); yanitId=m.id; yanitParca=(parca||'').replace(/\s+/g,' ').trim().slice(0,500);
+    yBarT.textContent=''; yBarT.appendChild(el('b',null,(yanitParca?'❝ Alıntı · ':'↩ ')+m.ad+' yanıtlanıyor')); yBarT.appendChild(el('span',null,yanitParca?'“'+yanitParca+'”':ozet(m)));
+    yBar.hidden=false; metin.focus(); }
   function duzenle(m){ ybTemizle(); duzId=m.id; yBarT.textContent=''; yBarT.appendChild(el('b',null,'✎ Mesajı düzenliyorsunuz')); yBarT.appendChild(el('span',null,ozet(m)));
     yBar.hidden=false; metin.value=m.t; metin.dispatchEvent(new Event('input')); metin.focus(); metin.setSelectionRange(metin.value.length,metin.value.length); gonderBtn.textContent='Kaydet'; }
-  function ybTemizle(){ yanitId=0; if(duzId){ duzId=0; metin.value=''; metin.style.height=''; gonderBtn.textContent='Gönder'; } yBar.hidden=true; }
+  function ybTemizle(){ yanitId=0; yanitParca=''; if(duzId){ duzId=0; metin.value=''; metin.style.height=''; gonderBtn.textContent='Gönder'; } yBar.hidden=true; }
   document.getElementById('yBarX').onclick=function(){ ybTemizle(); metin.focus(); };
   function sil(m){ if(!confirm('Bu mesaj herkes için silinsin mi?')) return;
     api('sil',{id:m.id}).then(function(d){ if(d.err) hataGoster(d.err); else guncelle(d.m); }).catch(function(){ hataGoster('Mesaj silinemedi, tekrar deneyin.'); }); }
@@ -611,7 +651,7 @@ html,body{height:100%}
       return; }
     if(!t) return;
     btn.disabled=true; sonYaz=0; an.hidden=true;
-    api('gonder',{k:K,t:t,y:yanitId}).then(function(d){
+    api('gonder',{k:K,t:t,y:yanitId,a:yanitParca}).then(function(d){
         if(d.err){ hataGoster(d.err); return; }
         metin.value=''; metin.style.height=''; ybTemizle(); yenile(); liste.scrollTop=liste.scrollHeight;
       }).catch(function(){ hataGoster('Mesaj gönderilemedi, tekrar deneyin.'); })
@@ -700,10 +740,10 @@ html,body{height:100%}
   function yukle(f){
     if(!/^image\/(gif|jpeg|png|webp)$/.test(f.type)){ hataGoster('Yalnızca GIF, JPG, PNG ya da WEBP resim gönderilebilir.'); return; }
     if(duzId) ybTemizle();
-    var k=K, yazi=metin.value.trim(), y=yanitId; hata.hidden=true; gonderBtn.disabled=true; var eski=gonderBtn.textContent; gonderBtn.textContent='Gönderiliyor…';
+    var k=K, yazi=metin.value.trim(), y=yanitId, ya=yanitParca; hata.hidden=true; gonderBtn.disabled=true; var eski=gonderBtn.textContent; gonderBtn.textContent='Gönderiliyor…';
     kucult(f).then(function(g){
       if(g.size>8*1048576) throw new Error('Dosya çok büyük (en fazla 8 MB).');
-      var fd=new FormData(); fd.append('csrf',CS); fd.append('k',k); fd.append('t',yazi); fd.append('f',g,g.name||'resim'); fd.append('y',y);
+      var fd=new FormData(); fd.append('csrf',CS); fd.append('k',k); fd.append('t',yazi); fd.append('f',g,g.name||'resim'); fd.append('y',y); fd.append('a',ya);
       return fetch('sohbet?api=yukle',{method:'POST',credentials:'same-origin',body:fd}).then(function(r){ return r.json().catch(function(){ throw new Error('Dosya gönderilemedi (sunucu kabul etmedi, daha küçük bir dosya deneyin).'); }); });
     }).then(function(d){
       if(d.err) throw new Error(d.err);
@@ -741,11 +781,28 @@ html,body{height:100%}
   }
   // Kullanıcıya açık ve kalıcı geri bildirim (otomatik yenilemede kaybolmasın diye pencere ile)
   function bilMesaj(t){ alert(t); }
-  function abonelik(){ var key=b64(VK);
-    return kayit.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}).catch(function(e){
-      // farklı anahtarla kalmış eski bir abonelik varsa silinip yeniden denenir
-      return kayit.pushManager.getSubscription().then(function(s){ if(!s) throw e; return s.unsubscribe().then(function(){ return kayit.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}); }); });
+  function bekle(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  function abonelik(){ var key=b64(VK), op={userVisibleOnly:true,applicationServerKey:key};
+    function dene1(){ return kayit.pushManager.subscribe(op); }
+    return dene1().catch(function(e){
+      // farklı anahtarla kalmış eski bir abonelik varsa silinir; servis anlık cevap vermediyse (AbortError) biraz bekleyip yeniden denenir
+      return kayit.pushManager.getSubscription().catch(function(){ return null; }).then(function(s){
+        return (s?s.unsubscribe():bekle(1500)).then(dene1);
+      }).catch(function(){ throw e; });
     }); }
+  // Tarayıcının bildirim servisine ulaşılamadığında (AbortError) kişiye ne yapacağını söyler
+  function servisYok(){
+    var ua=navigator.userAgent, brave=navigator.brave && navigator.brave.isBrave ? navigator.brave.isBrave() : Promise.resolve(false);
+    return brave.then(function(isB){
+      if(isB) return 'Brave tarayıcı bildirim servisini kapalı tutuyor.\n\nAdres çubuğuna brave://settings/privacy yazın, "Anlık mesajlaşma için Google hizmetlerini kullan" (Use Google services for push messaging) ayarını açın, tarayıcıyı kapatıp açın ve tekrar deneyin.';
+      var m='Tarayıcı kendi bildirim servisine ulaşamadı (sorun sitede değil, cihaz/tarayıcı tarafında).\n\nŞunları deneyin:\n';
+      if(/SamsungBrowser/.test(ua)) m+='• Samsung Internet yerine Chrome ile açın (Chrome > menü > Ana ekrana ekle / Uygulamayı yükle).\n';
+      else if(/Android/.test(ua)) m+='• Telefonun Ayarlar > Bağlantılar > Diğer bağlantı ayarları > Özel DNS kısmı açıksa (ör. reklam engelleyici DNS) kapatıp deneyin.\n• Google Play Hizmetleri\'nin güncel ve açık olduğundan emin olun.\n';
+      else m+='• Reklam / izleyici engelleyici eklenti ya da program varsa bu site için kapatın (Google\'ın bildirim sunucusunu engelliyor olabilir).\n• Gizli (InPrivate / Incognito) pencerede değil, normal pencerede açın.\n';
+      m+='• Olmazsa sohbeti Google Chrome ya da Microsoft Edge ile açın.\n• VPN ya da şirket ağı varsa kapatıp deneyin.';
+      return m;
+    });
+  }
   function dene(){ return api('dene',{}).then(function(r){ if(r.err) throw new Error(r.err); return r; }); }
   bil.onclick=function(){
     var d=bil.dataset.d;
@@ -766,6 +823,8 @@ html,body{height:100%}
         });
       });
     }).catch(function(e){ var m=(e&&e.message)||String(e||'');
+      if(e && (e.name==='AbortError' || /push service|retrieving push|Registration failed/i.test(m)))
+        return servisYok().then(function(t){ bilMesaj('Bildirimler açılamadı.\n\n'+t+'\n\n(Tarayıcının verdiği hata: '+e.name+' – '+m+')'); });
       bilMesaj(/[ğüşıöçİ]/i.test(m)?m:'Bildirimler açılamadı.\n\nTarayıcının verdiği hata: '+((e&&e.name)?e.name+' – ':'')+m); })
       .then(function(){ bil.disabled=false; bilDurum(); });
   };
