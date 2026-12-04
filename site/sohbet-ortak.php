@@ -1,23 +1,117 @@
 <?php
 /* Sohbet: /sohbet adresinden açılan, sitenin işiyle ilgisi olmayan, panelden ayrı, kullanıcı adı ve şifreyle girilen özel sohbet.
    Hesapları yalnızca panel açar (Özet > "Sohbet kullanıcıları"); sohbette kayıt olma yoktur.
-   Kanallar: 'g' = Genel (herkes), 'd:3-7' = iki kişi arasındaki özel konuşma. sohbet.php ve admin.php kullanır. */
+   Kanallar: 'g' = Genel (herkes), 'd:3-7' = iki kişi arasındaki özel konuşma. sohbet.php ve admin.php kullanır.
+   Bildirimler: telefona/bilgisayara Web Push ile gider. Bildirim içeriksiz gönderilir (şifreleme gerekmez); telefondaki
+   sohbet-sw.js bildirimi alınca okunmamış mesajları sunucudan kendisi çeker ve gösterir. */
 
 function so_tablolar($db){
   static $ok=false; if($ok) return; $ok=true;
   try{ $v=$db->query("SELECT v FROM settings WHERE k='sohbet_v'")->fetchColumn(); }catch(Throwable $e){ $v=false; }
-  if($v==='1') return;
+  if($v==='3') return;
   $db->exec("CREATE TABLE IF NOT EXISTS settings(k VARCHAR(40) PRIMARY KEY, v VARCHAR(255) NOT NULL) CHARSET=utf8mb4");
   $db->exec("CREATE TABLE IF NOT EXISTS chat_users(id INT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(30) NOT NULL, name VARCHAR(60) NOT NULL,
-    pass VARCHAR(255) NOT NULL, active TINYINT(1) NOT NULL DEFAULT 1, seen INT NOT NULL DEFAULT 0, created INT NOT NULL DEFAULT 0, UNIQUE KEY u_username(username)) CHARSET=utf8mb4");
+    pass VARCHAR(255) NOT NULL, active TINYINT(1) NOT NULL DEFAULT 1, seen INT NOT NULL DEFAULT 0, bakti INT NOT NULL DEFAULT 0, created INT NOT NULL DEFAULT 0, UNIQUE KEY u_username(username)) CHARSET=utf8mb4");
   $db->exec("CREATE TABLE IF NOT EXISTS chat_msgs(id INT AUTO_INCREMENT PRIMARY KEY, kanal VARCHAR(20) NOT NULL, user_id INT NOT NULL, body TEXT NOT NULL,
     created INT NOT NULL, INDEX k_kanal(kanal,id)) CHARSET=utf8mb4");
   $db->exec("CREATE TABLE IF NOT EXISTS chat_read(user_id INT NOT NULL, kanal VARCHAR(20) NOT NULL, son_id INT NOT NULL DEFAULT 0, PRIMARY KEY(user_id,kanal)) CHARSET=utf8mb4");
   $db->exec("CREATE TABLE IF NOT EXISTS chat_fails(id INT AUTO_INCREMENT PRIMARY KEY, ip VARCHAR(45) NOT NULL, at INT NOT NULL, INDEX k_ip(ip)) CHARSET=utf8mb4");
-  $db->prepare("REPLACE INTO settings(k,v) VALUES('sohbet_v','1')")->execute();
+  // bakti: sohbete en son ne zaman bakıyordu (o an bakan kişiye bildirim gitmez). Eski kurulumlara sonradan eklenir.
+  try{ $db->exec("ALTER TABLE chat_users ADD COLUMN bakti INT NOT NULL DEFAULT 0"); }catch(Throwable $e){}
+  // ek: mesaja eklenmiş resim/GIF dosyasının adı (sohbet-dosya/ içinde), boşsa düz yazı
+  try{ $db->exec("ALTER TABLE chat_msgs ADD COLUMN ek VARCHAR(100) NOT NULL DEFAULT ''"); }catch(Throwable $e){}
+  $db->exec("CREATE TABLE IF NOT EXISTS chat_push(id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, eh CHAR(64) NOT NULL, endpoint TEXT NOT NULL,
+    created INT NOT NULL, UNIQUE KEY u_eh(eh), INDEX k_user(user_id)) CHARSET=utf8mb4");
+  $db->prepare("REPLACE INTO settings(k,v) VALUES('sohbet_v','3')")->execute();
 }
 function so_kullanicilar($db){ so_tablolar($db); return $db->query("SELECT id,username,name,active,seen,created FROM chat_users ORDER BY active DESC, name")->fetchAll(); }
 function so_kanal_dm($a,$b){ $a=(int)$a; $b=(int)$b; return 'd:'.min($a,$b).'-'.max($a,$b); }
+
+/* ---------- Resim / GIF dosyaları ve 7 günlük silme ---------- */
+const SO_GUN=7;                                   // mesajlar ve resimler bu kadar gün sonra silinir
+function so_dizin(){
+  $d=__DIR__.'/sohbet-dosya';
+  if(!is_dir($d)){ @mkdir($d,0755); }
+  if(!is_file($d.'/.htaccess')) @file_put_contents($d.'/.htaccess',"# Sohbet resimleri yalnızca sohbet.php üzerinden, giriş yapmış kişiye verilir
+Require all denied
+<IfModule !mod_authz_core.c>
+Deny from all
+</IfModule>
+");
+  return $d;
+}
+// Saatte en fazla bir kez: 7 günden eski mesajları ve resimlerini siler
+function so_temizle($db,$zorla=false){
+  $now=time(); $son=(int)so_ayar($db,'sohbet_temiz');
+  if(!$zorla && $son>$now-3600) return;
+  $db->prepare("REPLACE INTO settings(k,v) VALUES('sohbet_temiz',?)")->execute([(string)$now]);
+  $sinir=$now-SO_GUN*86400; $d=so_dizin();
+  $q=$db->prepare("SELECT ek FROM chat_msgs WHERE created<? AND ek<>''"); $q->execute([$sinir]);
+  foreach($q->fetchAll(PDO::FETCH_COLUMN) as $e) @unlink($d.'/'.basename(explode('|',$e)[0]));
+  $db->prepare("DELETE FROM chat_msgs WHERE created<?")->execute([$sinir]);
+  foreach(glob($d.'/*')?:[] as $f) if(preg_match('/\.(gif|jpg|png|webp)$/',$f) && filemtime($f)<$sinir-86400) @unlink($f);   // sahipsiz kalanlar
+}
+
+/* ---------- Bildirim (Web Push, VAPID) ---------- */
+function so_b64u($b){ return rtrim(strtr(base64_encode($b),'+/','-_'),'='); }
+function so_ayar($db,$k){ $q=$db->prepare("SELECT v FROM settings WHERE k=?"); $q->execute([$k]); return $q->fetchColumn(); }
+// Sunucunun bildirim anahtarı (P-256). İlk kullanımda üretilir; settings'e 32 baytlık gizli kısım ve açık anahtar yazılır.
+function so_vapid($db){
+  static $v=null; if($v) return $v;
+  $d=so_ayar($db,'sohbet_vapid_d'); $pub=so_ayar($db,'sohbet_vapid_pub');
+  if(!$d || !$pub){
+    if(!function_exists('openssl_pkey_new')) return null;
+    $k=@openssl_pkey_new(['curve_name'=>'prime256v1','private_key_type'=>OPENSSL_KEYTYPE_EC]); if(!$k) return null;
+    $e=openssl_pkey_get_details($k)['ec']; $p=fn($x)=>str_pad($x,32,"\0",STR_PAD_LEFT);
+    $d=so_b64u($p($e['d'])); $pub=so_b64u("\x04".$p($e['x']).$p($e['y']));
+    $q=$db->prepare("REPLACE INTO settings(k,v) VALUES(?,?)"); $q->execute(['sohbet_vapid_d',$d]); $q->execute(['sohbet_vapid_pub',$pub]);
+  }
+  $raw=fn($x)=>base64_decode(strtr($x,'-_','+/'));
+  $der=hex2bin('30770201010420').$raw($d).hex2bin('a00a06082a8648ce3d030107a144034200').$raw($pub);   // SEC1 EC özel anahtar
+  $pem="-----BEGIN EC PRIVATE KEY-----\n".chunk_split(base64_encode($der),64,"\n")."-----END EC PRIVATE KEY-----\n";
+  return $v=['pem'=>$pem,'pub'=>$pub];
+}
+// Bildirim servisine gösterilen imzalı kimlik (ES256 JWT)
+function so_vapid_jwt($db,$aud){
+  $v=so_vapid($db); if(!$v) return null;
+  $sub='https://'.preg_replace('/[^a-z0-9.\-]/i','',(string)($_SERVER['HTTP_HOST']??'localhost'));
+  $in=so_b64u('{"typ":"JWT","alg":"ES256"}').'.'.so_b64u(json_encode(['aud'=>$aud,'exp'=>time()+43200,'sub'=>$sub],JSON_UNESCAPED_SLASHES));
+  if(!openssl_sign($in,$der,$v['pem'],OPENSSL_ALGO_SHA256)) return null;
+  // DER (SEQUENCE{INTEGER r, INTEGER s}) -> 64 bayt r||s
+  $o=2; $rs='';
+  for($i=0;$i<2;$i++){ $n=ord($der[$o+1]); $rs.=str_pad(ltrim(substr($der,$o+2,$n),"\0"),32,"\0",STR_PAD_LEFT); $o+=2+$n; }
+  return $in.'.'.so_b64u($rs);
+}
+// Yalnızca bilinen bildirim servislerine istek gider (sunucu başka adreslere yönlendirilemesin)
+function so_push_adres_ok($u){
+  $p=parse_url((string)$u); if(!$p || ($p['scheme']??'')!=='https' || empty($p['host'])) return false;
+  return (bool)preg_match('/(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/i',$p['host']);
+}
+// Kanaldaki yeni mesaj için, o an sohbete bakmayan alıcıların cihazlarına bildirim gönderir
+function so_push($db,$kanal,$gonderen){
+  $now=time();
+  if($kanal==='g') $q=$db->prepare("SELECT p.id,p.endpoint FROM chat_push p JOIN chat_users u ON u.id=p.user_id WHERE u.active=1 AND u.id<>? AND u.bakti<?");
+  else{ preg_match('/^d:(\d+)-(\d+)$/',$kanal,$m); $o=(int)$m[1]===(int)$gonderen?(int)$m[2]:(int)$m[1];
+    $q=$db->prepare("SELECT p.id,p.endpoint FROM chat_push p JOIN chat_users u ON u.id=p.user_id WHERE u.active=1 AND u.id=? AND u.bakti<?"); $gonderen=$o; }
+  $q->execute([(int)$gonderen,$now-8]); $L=$q->fetchAll(); if(!$L) return 0;
+  $v=so_vapid($db); if(!$v || !function_exists('curl_init')) return 0;
+  $mh=curl_multi_init(); $H=[]; $jwt=[];
+  foreach($L as $p){
+    if(!so_push_adres_ok($p['endpoint'])) continue;
+    $u=parse_url($p['endpoint']); $aud='https://'.$u['host']; $jwt[$aud]=$jwt[$aud]??so_vapid_jwt($db,$aud); if(!$jwt[$aud]) continue;
+    $c=curl_init($p['endpoint']);
+    curl_setopt_array($c,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>'',CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>8,
+      CURLOPT_HTTPHEADER=>['TTL: 86400','Urgency: high','Content-Length: 0','Authorization: vapid t='.$jwt[$aud].', k='.$v['pub']]]);
+    curl_multi_add_handle($mh,$c); $H[(int)$p['id']]=$c;
+  }
+  do{ $st=curl_multi_exec($mh,$run); if($run) curl_multi_select($mh,1); }while($run && $st===CURLM_OK);
+  $giden=0;
+  foreach($H as $id=>$c){ $code=(int)curl_getinfo($c,CURLINFO_HTTP_CODE);
+    if($code===404 || $code===410) $db->prepare("DELETE FROM chat_push WHERE id=?")->execute([$id]);   // cihaz aboneliği bitmiş
+    elseif($code>=200 && $code<300) $giden++;
+    curl_multi_remove_handle($mh,$c); curl_close($c); }
+  curl_multi_close($mh); return $giden;
+}
 
 /* ---------- Panel ---------- */
 function so_post($db,$a,$P){
@@ -36,6 +130,7 @@ function so_post($db,$a,$P){
   if($a==='so_sifre'){
     $p=(string)($_POST['pass']??''); if(mb_strlen($p)<8) back('Yeni şifre en az 8 karakter olmalı.');
     $db->prepare("UPDATE chat_users SET pass=? WHERE id=?")->execute([password_hash($p,PASSWORD_DEFAULT),$id]);
+    $db->prepare("DELETE FROM chat_push WHERE user_id=?")->execute([$id]);
     back('Şifre değişti. Kişi açık olan oturumlarından çıkarıldı, yeni şifreyle girmesi gerekiyor.');
   }
   if($a==='so_durum'){
@@ -45,6 +140,7 @@ function so_post($db,$a,$P){
   if($a==='so_sil'){
     $db->prepare("DELETE FROM chat_users WHERE id=?")->execute([$id]);
     $db->prepare("DELETE FROM chat_read WHERE user_id=?")->execute([$id]);
+    $db->prepare("DELETE FROM chat_push WHERE user_id=?")->execute([$id]);
     back('Sohbet hesabı silindi. Yazdığı mesajlar "Silinmiş kullanıcı" adıyla durur.');
   }
 }
@@ -53,7 +149,7 @@ function so_panel($db,$C){
   ob_start(); ?>
 <details class="add"><summary>Sohbet kullanıcıları · <?=$n?$n.' hesap':'henüz hesap yok'?></summary>
 <div class="row so-box">
-<p class="full hint">Sohbet <a href="/sohbet" target="_blank" rel="noopener"><b>mikro3datolye.com.tr/sohbet</b></a> adresinde, panelden ve sitenin geri kalanından ayrı açılır; sayfada sitenin adı ya da logosu geçmez. Hesapları yalnızca buradan siz açarsınız; kullanıcı adını ve şifreyi kişiye siz iletin. Kendiniz de sohbete katılacaksanız kendinize de bir hesap açın.</p>
+<p class="full hint">Sohbet <a href="/sohbet" target="_blank" rel="noopener"><b>mikro3datolye.com.tr/sohbet</b></a> adresinde, panelden ve sitenin geri kalanından ayrı açılır; sayfada sitenin adı ya da logosu geçmez. Hesapları yalnızca buradan siz açarsınız; kullanıcı adını ve şifreyi kişiye siz iletin. Kendiniz de sohbete katılacaksanız kendinize de bir hesap açın. Mesajlar, GIF'ler ve fotoğraflar <?=SO_GUN?> gün sonra kendiliğinden silinir.</p>
 <?php foreach($U as $u): $on=$u['seen']>$now-70; ?>
 <div class="full so-u<?=$u['active']?'':' so-pasif'?>">
   <span><b><?=h($u['name'])?></b> <span class="hint">@<?=h($u['username'])?> · <?=$u['active']?($on?'şu an çevrim içi':($u['seen']?'son görülme '.date('d.m.Y H:i',(int)$u['seen']):'henüz girmedi')):'kapalı'?></span></span>

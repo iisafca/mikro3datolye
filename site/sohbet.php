@@ -3,7 +3,7 @@
    Mesajlar birkaç saniyede bir yenilenir (sunucuda sürekli açık bağlantı gerektirmez). */
 date_default_timezone_set('Europe/Istanbul');
 header('X-Robots-Tag: noindex, nofollow'); header('Cache-Control: no-store');
-so_tablolar($db);
+so_tablolar($db); so_temizle($db);
 session_name('m3d_c');
 session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>!empty($_SERVER['HTTPS']),'httponly'=>true,'samesite'=>'Lax']);
 ini_set('session.use_strict_mode','1'); session_start();
@@ -49,6 +49,14 @@ function so_kanal_ok($k,$me){
   return (int)$m[1]===$me || (int)$m[2]===$me;
 }
 function so_json($a){ header('Content-Type: application/json; charset=utf-8'); echo json_encode($a,JSON_UNESCAPED_UNICODE); exit; }
+// Kişinin okunmamış mesajları, konuşma başına: ['g'=>['n'=>3,'mx'=>son mesaj id], 'd:2-5'=>...]
+function so_okunmamis($db,$me){
+  $q=$db->prepare("SELECT m.kanal, COUNT(*) n, MAX(m.id) mx FROM chat_msgs m LEFT JOIN chat_read r ON r.user_id=? AND r.kanal=m.kanal
+    WHERE (m.kanal='g' OR m.kanal LIKE ? OR m.kanal LIKE ?) AND m.user_id<>? AND m.id>COALESCE(r.son_id,0) GROUP BY m.kanal");
+  $q->execute([$me,"d:$me-%","d:%-$me",$me]); $ok=[];
+  foreach($q->fetchAll() as $x) if(so_kanal_ok($x['kanal'],$me)) $ok[$x['kanal']]=['n'=>(int)$x['n'],'mx'=>(int)$x['mx']];
+  return $ok;
+}
 
 /* ---------- Giriş / çıkış ---------- */
 $msg='';
@@ -75,21 +83,74 @@ $ben=so_ben($db);
 /* ---------- API ---------- */
 if(isset($_GET['api'])){
   if(!$ben) so_json(['cikis'=>1]);
-  $me=(int)$ben['id']; $now=time();
-  if($ben['seen']<$now-20) $db->prepare("UPDATE chat_users SET seen=? WHERE id=?")->execute([$now,$me]);
+  $me=(int)$ben['id']; $now=time(); $api=$_GET['api'];
+  if($api!=='bildirim' && $ben['seen']<$now-20) $db->prepare("UPDATE chat_users SET seen=? WHERE id=?")->execute([$now,$me]);
   $ad=fn()=>$db->query("SELECT id,name FROM chat_users")->fetchAll(PDO::FETCH_KEY_PAIR);
-  $bicim=function($rows) use($ad){ $A=$ad(); return array_map(fn($r)=>['id'=>(int)$r['id'],'u'=>(int)$r['user_id'],'ad'=>$A[$r['user_id']]??'Silinmiş kullanıcı','t'=>$r['body'],'z'=>(int)$r['created']],$rows); };
-  $api=$_GET['api'];
-  if($api==='gonder'){
+  $bicim=function($rows) use($ad){ $A=$ad(); return array_map(function($r) use($A){
+    $m=['id'=>(int)$r['id'],'u'=>(int)$r['user_id'],'ad'=>$A[$r['user_id']]??'Silinmiş kullanıcı','t'=>$r['body'],'z'=>(int)$r['created']];
+    if(!empty($r['ek'])){ $e=explode('|',$r['ek']); $m['r']=['w'=>(int)($e[1]??0),'h'=>(int)($e[2]??0),'gif'=>substr($e[0],-4)==='.gif']; }
+    return $m; },$rows); };
+  // Resim / GIF: yalnız o konuşmayı görebilen kişiye verilir
+  if($api==='dosya'){
+    $q=$db->prepare("SELECT kanal,ek FROM chat_msgs WHERE id=?"); $q->execute([(int)($_GET['id']??0)]); $r=$q->fetch();
+    $f=$r && $r['ek']!=='' && so_kanal_ok($r['kanal'],$me) ? so_dizin().'/'.basename(explode('|',$r['ek'])[0]) : '';
+    if(!$f || !is_file($f)){ http_response_code(404); exit; }
+    $T=['gif'=>'image/gif','jpg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp'];
+    session_write_close();
+    header('Content-Type: '.($T[pathinfo($f,PATHINFO_EXTENSION)]??'application/octet-stream')); header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, max-age=604800'); header('Content-Length: '.filesize($f)); readfile($f); exit;
+  }
+  // Telefondaki bildirim görevlisi (sohbet-sw.js) bildirim gelince buradan okunmamışları alır. Çevrim içi sayılmaz.
+  if($api==='bildirim'){
+    $ok=so_okunmamis($db,$me); $L=[]; $top=0;
+    if($ok){ $A=$ad(); $ids=implode(',',array_map(fn($x)=>(int)$x['mx'],$ok));
+      $son=[]; foreach($db->query("SELECT id,user_id,body,created,ek FROM chat_msgs WHERE id IN($ids)")->fetchAll() as $r) $son[(int)$r['id']]=$r;
+      foreach($ok as $k=>$x){ $r=$son[$x['mx']]??null; if(!$r) continue; $top+=$x['n'];
+        $t=preg_replace('/\s+/u',' ',$r['body']); if(mb_strlen($t)>160) $t=mb_substr($t,0,157).'…';
+        if($r['ek']!=='') $t=(substr(explode('|',$r['ek'])[0],-4)==='.gif'?'GIF':'📷 Fotoğraf').($t!==''?' · '.$t:'');
+        $L[]=['k'=>$k,'n'=>$x['n'],'id'=>$x['mx'],'kim'=>$A[$r['user_id']]??'Silinmiş kullanıcı','t'=>$t,'z'=>(int)$r['created']]; }
+      usort($L,fn($a,$b)=>$b['id']<=>$a['id']); }
+    so_json(['toplam'=>$top,'k'=>$L]);
+  }
+  if($api==='abone' || $api==='abone_sil'){
     $in=json_decode((string)file_get_contents('php://input'),true)?:[];
+    if(!hash_equals($_SESSION['csrf'],(string)($in['csrf']??''))) so_json(['err'=>'Oturum yenilendi, sayfayı yenileyin.']);
+    $e=(string)($in['e']??''); if(strlen($e)>1000 || !so_push_adres_ok($e)) so_json(['err'=>'Bu tarayıcının bildirim servisi desteklenmiyor.']);
+    $eh=hash('sha256',$e);
+    if($api==='abone_sil'){ $db->prepare("DELETE FROM chat_push WHERE eh=? AND user_id=?")->execute([$eh,$me]); so_json(['ok'=>1]); }
+    $db->prepare("DELETE FROM chat_push WHERE eh=?")->execute([$eh]);    // aynı cihaz başka hesapla girdiyse ona geçer
+    $db->prepare("INSERT INTO chat_push(user_id,eh,endpoint,created) VALUES(?,?,?,?)")->execute([$me,$eh,$e,$now]);
+    so_json(['ok'=>1]);
+  }
+  if($api==='gonder' || $api==='yukle'){
+    $in=$api==='yukle' ? $_POST : (json_decode((string)file_get_contents('php://input'),true)?:[]);
     if(!hash_equals($_SESSION['csrf'],(string)($in['csrf']??''))) so_json(['err'=>'Oturum yenilendi, sayfayı yenileyin.']);
     $k=(string)($in['k']??''); $t=trim(str_replace("\r",'',(string)($in['t']??'')));
     if(!so_kanal_ok($k,$me)) so_json(['err'=>'Geçersiz konuşma.']);
     if($k!=='g'){ preg_match('/^d:(\d+)-(\d+)$/',$k,$m); $o=(int)$m[1]===$me?$m[2]:$m[1]; if(!so_kul($db,$o)) so_json(['err'=>'Bu kişinin hesabı kapalı.']); }
-    if($t==='') so_json(['err'=>'Boş mesaj gönderilemez.']);
     if(mb_strlen($t)>4000) so_json(['err'=>'Mesaj en fazla 4000 karakter olabilir.']);
-    $db->prepare("INSERT INTO chat_msgs(kanal,user_id,body,created) VALUES(?,?,?,?)")->execute([$k,$me,$t,$now]);
-    so_json(['ok'=>1,'id'=>(int)$db->lastInsertId()]);
+    $ek='';
+    if($api==='yukle'){
+      $F=$_FILES['f']??null;
+      if(!$F || $F['error']===UPLOAD_ERR_INI_SIZE || $F['error']===UPLOAD_ERR_FORM_SIZE || ($F['error']===UPLOAD_ERR_OK && $F['size']>8*1048576)) so_json(['err'=>'Dosya çok büyük (en fazla 8 MB).']);
+      if($F['error']!==UPLOAD_ERR_OK || !is_uploaded_file($F['tmp_name'])) so_json(['err'=>'Dosya yüklenemedi, tekrar deneyin.']);
+      $i=@getimagesize($F['tmp_name']); $X=[IMAGETYPE_GIF=>'gif',IMAGETYPE_JPEG=>'jpg',IMAGETYPE_PNG=>'png',IMAGETYPE_WEBP=>'webp'];
+      if(!$i || !isset($X[$i[2]])) so_json(['err'=>'Yalnızca GIF, JPG, PNG ya da WEBP resim gönderilebilir.']);
+      $n=bin2hex(random_bytes(12)).'.'.$X[$i[2]];
+      if(!move_uploaded_file($F['tmp_name'],so_dizin().'/'.$n)) so_json(['err'=>'Dosya kaydedilemedi.']);
+      $ek=$n.'|'.(int)$i[0].'|'.(int)$i[1];
+    } elseif($t==='') so_json(['err'=>'Boş mesaj gönderilemez.']);
+    $db->prepare("INSERT INTO chat_msgs(kanal,user_id,body,created,ek) VALUES(?,?,?,?,?)")->execute([$k,$me,$t,$now,$ek]);
+    // Önce cevabı gönder, bildirimleri ardından yolla (yazan kişi beklemesin)
+    $out=json_encode(['ok'=>1,'id'=>(int)$db->lastInsertId()]);
+    session_write_close(); ignore_user_abort(true);
+    header('Content-Type: application/json; charset=utf-8'); header('Content-Length: '.strlen($out)); header('Connection: close');
+    echo $out;
+    if(function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    elseif(function_exists('litespeed_finish_request')) litespeed_finish_request();
+    else { while(ob_get_level()) ob_end_flush(); flush(); }
+    try{ so_push($db,$k,$me); }catch(Throwable $e){}
+    exit;
   }
   $k=(string)($_GET['k']??'g'); if(!so_kanal_ok($k,$me)) $k='g';
   if($api==='eski'){
@@ -100,22 +161,30 @@ if(isset($_GET['api'])){
   $son=(int)($_GET['son']??0); $dahaVar=false;
   if($son>0){ $q=$db->prepare("SELECT * FROM chat_msgs WHERE kanal=? AND id>? ORDER BY id LIMIT 300"); $q->execute([$k,$son]); $r=$q->fetchAll(); }
   else { $q=$db->prepare("SELECT * FROM chat_msgs WHERE kanal=? ORDER BY id DESC LIMIT 60"); $q->execute([$k]); $r=array_reverse($q->fetchAll()); $dahaVar=count($r)===60; }
-  if($r){ $mx=(int)end($r)['id'];
-    $db->prepare("DELETE FROM chat_read WHERE user_id=? AND kanal=?")->execute([$me,$k]);
-    $db->prepare("INSERT INTO chat_read(user_id,kanal,son_id) VALUES(?,?,?)")->execute([$me,$k,$mx]); }
-  $q=$db->prepare("SELECT m.kanal, COUNT(*) n FROM chat_msgs m LEFT JOIN chat_read r ON r.user_id=? AND r.kanal=m.kanal
-    WHERE (m.kanal='g' OR m.kanal LIKE ? OR m.kanal LIKE ?) AND m.user_id<>? AND m.id>COALESCE(r.son_id,0) GROUP BY m.kanal");
-  $q->execute([$me,"d:$me-%","d:%-$me",$me]); $ok=[];
-  foreach($q->fetchAll() as $x) if($x['kanal']!==$k && so_kanal_ok($x['kanal'],$me)) $ok[$x['kanal']]=(int)$x['n'];
+  // oku=1: sayfa önünde ve kişi bakıyor. Yalnız o zaman açık konuşma okundu sayılır; arka plandayken gelenler okunmamış kalır.
+  $oku=!empty($_GET['oku']);
+  if($oku){
+    if($ben['bakti']<$now-2) $db->prepare("UPDATE chat_users SET bakti=? WHERE id=?")->execute([$now,$me]);
+    $mx=$r?(int)end($r)['id']:0;
+    if(!$r && $son>0){ $q=$db->prepare("SELECT COALESCE(MAX(id),0) FROM chat_msgs WHERE kanal=? AND id<=?"); $q->execute([$k,$son]); $mx=(int)$q->fetchColumn(); }
+    $q=$db->prepare("SELECT son_id FROM chat_read WHERE user_id=? AND kanal=?"); $q->execute([$me,$k]); $eski=$q->fetchColumn();
+    if($mx>0 && ($eski===false || $mx>(int)$eski)){
+      $db->prepare("DELETE FROM chat_read WHERE user_id=? AND kanal=?")->execute([$me,$k]);
+      $db->prepare("INSERT INTO chat_read(user_id,kanal,son_id) VALUES(?,?,?)")->execute([$me,$k,$mx]); }
+  }
+  $ok=[]; $sonId=0; $sonKim=0;
+  foreach(so_okunmamis($db,$me) as $kk=>$x){ if($oku && $kk===$k) continue; $ok[$kk]=$x['n']; if($x['mx']>$sonId) $sonId=$x['mx']; }
+  if($sonId){ $q=$db->prepare("SELECT user_id FROM chat_msgs WHERE id=?"); $q->execute([$sonId]); $sonKim=(int)$q->fetchColumn(); }
   $kisi=[];
   foreach($db->query("SELECT id,name,seen FROM chat_users WHERE active=1 ORDER BY name")->fetchAll() as $u){ if((int)$u['id']===$me) continue;
     $kk=so_kanal_dm($me,$u['id']); $kisi[]=['k'=>$kk,'ad'=>$u['name'],'on'=>$u['seen']>$now-70,'n'=>$ok[$kk]??0]; }
-  so_json(['k'=>$k,'m'=>$bicim($r),'dahaVar'=>$dahaVar,'genel'=>$ok['g']??0,'kisi'=>$kisi]);
+  so_json(['k'=>$k,'m'=>$bicim($r),'dahaVar'=>$dahaVar,'genel'=>$ok['g']??0,'kisi'=>$kisi,'sonId'=>$sonId,'sonKim'=>$sonKim?($ad()[$sonKim]??''):'']);
 }
 $C=h($_SESSION['csrf']);
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex, nofollow">
 <title>Sohbet</title><link rel="stylesheet" href="style.css?v=12"><meta name="theme-color" content="#1b1931">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b2f6b'/%3E%3Cpath d='M8 10h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9l-5 4v-4H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' fill='%23ffc531'/%3E%3C/svg%3E">
+<link rel="icon" id="fav" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b2f6b'/%3E%3Cpath d='M8 10h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9l-5 4v-4H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' fill='%23ffc531'/%3E%3C/svg%3E">
+<link rel="manifest" href="sohbet-manifest.json"><link rel="apple-touch-icon" href="sohbet-icon.php?s=180">
 <style>
 html,body{height:100%}
 .so-giris{max-width:380px;margin:0 auto;padding:12vh 20px 40px}
@@ -134,7 +203,26 @@ html,body{height:100%}
 .so-yan .ad{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nokta{width:9px;height:9px;border-radius:50%;background:#565170;flex:none}.nokta.on{background:#53e08a;box-shadow:0 0 6px #53e08a}
 .say{min-width:20px;padding:2px 7px;border-radius:99px;background:var(--acc);color:var(--on);font-size:.75rem;font-weight:800;text-align:center}
-.so-ana{display:flex;flex-direction:column;min-height:0;min-width:0}
+.so-ana{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+.m .res{display:block;max-width:min(280px,100%);height:auto;border-radius:9px;margin:2px 0 4px;cursor:zoom-in;background:var(--s)}
+.m.resli{padding:5px 5px 4px}.m.resli .t,.m.resli .kim{padding:0 6px}.m.resli time{padding-right:6px}
+.m .t.buyuk{font-size:2.4rem;line-height:1.15}
+.so-ik{all:unset;box-sizing:border-box;flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:10px;cursor:pointer;color:var(--mut);font-size:1.35rem}
+.so-ik:hover,.so-ik[aria-expanded=true]{background:var(--s2);color:var(--ink)}
+.so-ik svg{width:23px;height:23px}
+.so-emo{position:absolute;left:12px;bottom:calc(70px + env(safe-area-inset-bottom));width:min(352px,calc(100% - 24px));background:var(--s);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.45);z-index:5;display:flex;flex-direction:column;max-height:min(330px,55vh)}
+.so-emo[hidden]{display:none}
+.so-emo nav{display:flex;border-bottom:1px solid var(--line);padding:4px}
+.so-emo nav button{all:unset;flex:1;text-align:center;padding:6px 0;border-radius:8px;cursor:pointer;font-size:1.15rem;filter:grayscale(.6)}
+.so-emo nav button[aria-pressed=true]{background:var(--s2);filter:none}
+.so-emo .izgara{overflow:auto;padding:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
+.so-emo .izgara button{all:unset;text-align:center;font-size:1.6rem;line-height:40px;border-radius:8px;cursor:pointer}
+.so-emo .izgara button:hover{background:var(--s2)}
+.so-emo .bos{grid-column:1/-1;color:var(--mut);font-size:.85rem;padding:10px}
+.so-not{color:var(--mut);font-size:.78rem;padding:14px 12px 6px;line-height:1.4}
+.so-buyut{position:fixed;inset:0;z-index:60;background:rgba(8,6,20,.92);display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.so-buyut img{max-width:100%;max-height:100%;border-radius:8px}
+.so-surukle{outline:3px dashed var(--acc);outline-offset:-8px}
 .so-bas{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);font-weight:700}
 .so-geri{display:none}
 .so-liste{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
@@ -148,8 +236,13 @@ html,body{height:100%}
 .so-eski{align-self:center}
 .so-bos{margin:auto;color:var(--mut);text-align:center}
 .so-yaz{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--deep)}
-.so-yaz textarea{resize:none;height:44px;max-height:160px;line-height:1.4}
+.so-yaz textarea{resize:none;height:44px;max-height:160px;line-height:1.4;flex:1;min-width:0}
+.so-yaz{gap:4px!important;align-items:flex-end}.so-yaz>button:last-child{margin-left:4px}
 .so-hata{color:var(--warn);font-size:.85rem;padding:0 16px}
+.so-bil{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.so-bil svg{width:17px;height:17px;flex:none}
+.so-bil.kapali{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.so-bil.acik{opacity:.8}
 @media(max-width:760px){
   .so{grid-template-columns:1fr}
   .so-yan{border-right:0}
@@ -169,20 +262,26 @@ html,body{height:100%}
 <button name="giris" value="1">Giriş yap</button></form>
 <p class="hint">Hesabınız yoksa sizi davet eden kişiden isteyin.</p></main>
 <?php else: ?>
-<div class="so" id="so" data-me="<?=(int)$ben['id']?>" data-c="<?=$C?>">
+<?php $vk=so_vapid($db); ?>
+<div class="so" id="so" data-me="<?=(int)$ben['id']?>" data-c="<?=$C?>" data-vk="<?=h($vk?$vk['pub']:'')?>">
 <header class="so-ust"><h1>Sohbet</h1><span class="ben"><?=h($ben['name'])?></span>
-<form method="post"><input type="hidden" name="csrf" value="<?=$C?>"><button class="alt" name="cik" value="1">Çıkış</button></form></header>
+<button type="button" class="alt so-bil" id="bil" hidden></button>
+<form method="post" id="cikis"><input type="hidden" name="csrf" value="<?=$C?>"><input type="hidden" name="cik" value="1"><button class="alt">Çıkış</button></form></header>
 <nav class="so-yan" id="yan" aria-label="Konuşmalar"></nav>
 <section class="so-ana" aria-live="polite">
 <div class="so-bas"><button class="alt so-geri" id="geri" type="button" aria-label="Konuşmalara dön">←</button><span id="baslik">Genel</span></div>
 <div class="so-liste" id="liste"></div>
 <p class="so-hata" id="hata" hidden></p>
-<form class="so-yaz" id="yaz"><textarea id="metin" rows="1" maxlength="4000" placeholder="Mesaj yazın… (Enter gönderir, Shift+Enter alt satır)" aria-label="Mesaj"></textarea><button>Gönder</button></form>
+<div class="so-emo" id="emo" hidden role="dialog" aria-label="Emoji seç"><nav id="emoSek"></nav><div class="izgara" id="emoIz"></div></div>
+<input type="file" id="dosya" accept="image/gif,image/jpeg,image/png,image/webp" hidden>
+<form class="so-yaz" id="yaz"><button type="button" class="so-ik" id="emoAc" aria-label="Emoji" aria-expanded="false" title="Emoji">😊</button><button type="button" class="so-ik" id="resAc" aria-label="GIF ya da fotoğraf gönder" title="GIF ya da fotoğraf gönder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></button><textarea id="metin" rows="1" maxlength="4000" placeholder="Mesaj yazın… (Enter gönderir, Shift+Enter alt satır)" aria-label="Mesaj"></textarea><button>Gönder</button></form>
 </section></div>
 <script>
 (function(){
   var so=document.getElementById('so'), ME=+so.dataset.me, CS=so.dataset.c;
   var yan=document.getElementById('yan'), liste=document.getElementById('liste'), metin=document.getElementById('metin'), hata=document.getElementById('hata'), baslik=document.getElementById('baslik');
+  var uk=new URLSearchParams(location.search).get('k');               // bildirime dokununca ?k=... ile gelir
+  if(uk){ localStorage.setItem('so_k',uk); history.replaceState(null,'','sohbet'); }
   var K=localStorage.getItem('so_k')||'g', son=0, ilk=0, sira=0, zam=null, kisiler=[], genel=0, sonGun='';
   var GUN=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
   function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
@@ -192,12 +291,21 @@ html,body{height:100%}
     while((m=r.exec(t))){ if(m.index>i) p.appendChild(document.createTextNode(t.slice(i,m.index)));
       var a=el('a',null,m[1]); a.href=m[1]; a.target='_blank'; a.rel='noopener noreferrer'; p.appendChild(a); i=m.index+m[1].length; }
     if(i<t.length) p.appendChild(document.createTextNode(t.slice(i))); }
+  // Yalnızca 1-3 emojiden oluşan mesaj büyük gösterilir
+  function sadeceEmoji(t){ try{ var x=t.replace(/\s/g,''); return x.length<=24 && /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\u200d|\ufe0f)+$/u.test(x) && /\p{Extended_Pictographic}/u.test(x) && ([...new Intl.Segmenter().segment(x)].length<=3); }catch(e){ return false; } }
+  // Tek başına gönderilmiş GIF bağlantısı (Giphy, Tenor ya da .gif ile biten) resim olarak gösterilir
+  function disGif(t){ t=(t||'').trim(); if(/\s/.test(t) || !/^https:\/\//.test(t)) return ''; return (/\.gif(\?|$)/i.test(t) || /^https:\/\/(media\d*\.giphy\.com|media\d*\.tenor\.com|i\.giphy\.com)\//i.test(t))?t:''; }
+  function buyut(src){ var d=el('div','so-buyut'), i=el('img'); i.src=src; i.alt=''; d.appendChild(i); d.onclick=function(){ d.remove(); };
+    document.addEventListener('keydown',function k(e){ if(e.key==='Escape'){ d.remove(); document.removeEventListener('keydown',k); } }); document.body.appendChild(d); }
   function mesaj(m,once){
     var d=new Date(m.z*1000), g=d.toDateString(), frag=document.createDocumentFragment();
     if(!once && g!==sonGun){ frag.appendChild(el('div','so-gun',gunAd(d))); sonGun=g; }
     var b=el('div','m'+(m.u===ME?' ben':''));
     if(m.u!==ME && K==='g') b.appendChild(el('div','kim',m.ad));
-    var t=el('div','t'); linkli(t,m.t); b.appendChild(t);
+    if(m.r){ b.classList.add('resli'); var im=el('img','res'); im.src='sohbet?api=dosya&id='+m.id; im.alt=m.r.gif?'GIF':'Fotoğraf'; im.loading='lazy';
+      if(m.r.w&&m.r.h){ im.width=m.r.w; im.height=m.r.h; } im.onclick=function(){ buyut(im.src); }; b.appendChild(im); }
+    else { var g=disGif(m.t); if(g){ b.classList.add('resli'); var ig=el('img','res'); ig.src=g; ig.alt='GIF'; ig.loading='lazy'; ig.referrerPolicy='no-referrer'; ig.onclick=function(){ buyut(g); }; b.appendChild(ig); } }
+    if(m.t){ var t=el('div','t'+(sadeceEmoji(m.t)?' buyuk':'')); linkli(t,m.t); b.appendChild(t); }
     b.appendChild(el('time',null,d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})));
     frag.appendChild(b); return frag;
   }
@@ -210,8 +318,37 @@ html,body{height:100%}
     yan.appendChild(el('div','bas','Kişiler'));
     if(!kisiler.length) yan.appendChild(el('p','hint','Henüz başka kişi yok.'));
     kisiler.forEach(function(p){ bt(p.k,p.ad,p.n,p.on); });
-    var top=genel+kisiler.reduce(function(a,p){ return a+p.n; },0);
-    document.title=(top?'('+top+') ':'')+'Sohbet';
+    yan.appendChild(el('p','so-not','Mesajlar, GIF\'ler ve fotoğraflar <?=SO_GUN?> gün sonra kendiliğinden silinir.'));
+  }
+
+  /* ---- Sekme adı, sekme simgesi ve uygulama simgesindeki sayı ---- */
+  var fav=document.getElementById('fav'), FAV0=fav.href, toplam=0, gorulen=-1, yanip=null, yanTur=0, uyari='';
+  function bakiyor(){ return !document.hidden && document.hasFocus(); }
+  function favCiz(n){
+    if(!n){ fav.href=FAV0; return; }
+    var c=document.createElement('canvas'); c.width=c.height=64; var x=c.getContext('2d');
+    function yuv(X,Y,W,H,R){ x.beginPath(); x.moveTo(X+R,Y); x.arcTo(X+W,Y,X+W,Y+H,R); x.arcTo(X+W,Y+H,X,Y+H,R); x.arcTo(X,Y+H,X,Y,R); x.arcTo(X,Y,X+W,Y,R); x.closePath(); x.fill(); }
+    x.fillStyle='#3b2f6b'; yuv(0,0,64,64,16);
+    x.fillStyle='#ffc531'; yuv(10,18,40,26,5); x.beginPath(); x.moveTo(18,42); x.lineTo(18,54); x.lineTo(30,42); x.fill();
+    x.fillStyle='#ff3b4f'; x.beginPath(); x.arc(46,18,18,0,6.283); x.fill();
+    x.fillStyle='#fff'; x.font='bold '+(n>9?22:28)+'px system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(n>9?'9+':n,46,19);
+    fav.href=c.toDataURL('image/png');
+  }
+  function yanipDur(){ if(yanip){ clearInterval(yanip); yanip=null; } document.title=(toplam?'('+toplam+') ':'')+'Sohbet'; }
+  function sekme(n,sonId,kim){
+    toplam=n; favCiz(n);
+    if('setAppBadge' in navigator){ try{ n?navigator.setAppBadge(n):navigator.clearAppBadge(); }catch(e){} }
+    if(gorulen<0) gorulen=sonId;                                      // sayfa ilk açıldığında yanıp sönmesin
+    if(sonId>gorulen && !bakiyor() && kim){
+      uyari='💬 '+kim+' yazdı'; yanTur=0;
+      if(!yanip) yanip=setInterval(function(){ document.title=(++yanTur%2)?uyari:'('+toplam+') Sohbet'; },1200);
+    }
+    if(sonId>gorulen) gorulen=sonId;
+    if(!n || bakiyor()) yanipDur(); else if(!yanip) document.title='('+n+') Sohbet';
+  }
+  function bildirimKapat(k){
+    if(!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.getRegistration('sohbet').then(function(r){ if(r && r.getNotifications) r.getNotifications({tag:k}).then(function(L){ L.forEach(function(x){ x.close(); }); }); }).catch(function(){});
   }
   function adBul(k){ if(k==='g') return 'Genel'; for(var i=0;i<kisiler.length;i++) if(kisiler[i].k===k) return kisiler[i].ad; return 'Konuşma'; }
   function ac(k){ K=k; localStorage.setItem('so_k',k); son=0; ilk=0; sonGun=''; sira++; liste.textContent=''; baslik.textContent=adBul(k); so.classList.add('acik'); yanCiz(); yenile(); metin.focus(); }
@@ -222,8 +359,8 @@ html,body{height:100%}
       d.m.forEach(function(m){ f.appendChild(mesaj(m,true)); }); if(d.m.length) ilk=d.m[0].id; liste.insertBefore(f,liste.firstChild); liste.scrollTop+=liste.scrollHeight-h; }); };
     return b; }
   function yenile(){
-    clearTimeout(zam); var s=sira;
-    fetch('sohbet?api=yenile&k='+encodeURIComponent(K)+'&son='+son,{credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
+    clearTimeout(zam); var s=sira, b=bakiyor();
+    fetch('sohbet?api=yenile&k='+encodeURIComponent(K)+'&son='+son+'&oku='+(b?1:0),{credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
       if(d.cikis){ location.reload(); return; }
       if(s!==sira) return;
       kisiler=d.kisi; genel=d.genel;
@@ -235,8 +372,10 @@ html,body{height:100%}
       d.m.forEach(function(m){ if(m.id>son){ liste.appendChild(mesaj(m)); son=m.id; if(!ilk) ilk=m.id; } });
       if(alt) liste.scrollTop=liste.scrollHeight;
       yanCiz(); hata.hidden=true;
+      sekme(genel+kisiler.reduce(function(a,p){ return a+p.n; },0),d.sonId||0,d.sonKim);
+      if(b) bildirimKapat(K);
     }).catch(function(){ hata.textContent='Bağlantı kurulamadı, yeniden deneniyor…'; hata.hidden=false; })
-      .then(function(){ if(s===sira) zam=setTimeout(yenile,document.hidden?15000:3000); });
+      .then(function(){ if(s===sira) zam=setTimeout(yenile,document.hidden?10000:3000); });
   }
   document.getElementById('yaz').onsubmit=function(e){
     e.preventDefault(); var t=metin.value.trim(); if(!t) return;
@@ -250,9 +389,123 @@ html,body{height:100%}
   };
   metin.addEventListener('keydown',function(e){ if(e.key==='Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches){ e.preventDefault(); document.getElementById('yaz').requestSubmit(); } });
   metin.addEventListener('input',function(){ metin.style.height=''; metin.style.height=Math.min(160,metin.scrollHeight)+'px'; });
+
+  /* ---- Emoji ---- */
+  var EMO=[
+    ['🕘','Son kullanılanlar',''],
+    ['😀','Yüzler','😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😮‍💨 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 💩 🤡 👻 👽 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊'],
+    ['👍','Eller ve insanlar','👍 👎 👌 🤌 🤏 ✌️ 🤞 🫶 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👋 🤚 🖐️ ✋ 🖖 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💪 🦾 👀 👁️ 👄 🫦 🧠 👶 🧒 👦 👧 🧑 👨 👩 🧓 👴 👵 🙋 🙆 🙅 🤷 🤦 🙇 💃 🕺 🚶 🏃 👫 👬 👭 💏 💑 👪'],
+    ['❤️','Kalpler','❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💋 💌 💯 💢 💥 💫 💦 💨 🕳️ 💬 💭 💤'],
+    ['🐶','Hayvanlar ve doğa','🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🐤 🦆 🦅 🦉 🐺 🐴 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🐙 🐠 🐬 🐳 🦈 🐊 🐘 🦒 🐪 🐑 🐈 🐕 🌵 🎄 🌲 🌳 🌴 🌱 🌿 🍀 🍁 🍂 🌷 🌹 🥀 🌺 🌸 🌼 🌻 🌞 🌝 🌛 ⭐ 🌟 ✨ ⚡ 🔥 🌈 ☀️ ⛅ ☁️ 🌧️ ⛈️ ❄️ ☃️ 🌊'],
+    ['🍕','Yiyecek ve içecek','🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🌽 🥕 🧄 🧅 🥔 🥐 🍞 🥖 🧀 🥚 🍳 🥞 🧇 🥓 🍗 🍖 🌭 🍔 🍟 🍕 🥪 🌮 🌯 🥗 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🍤 🍙 🍚 🍰 🎂 🧁 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🥜 🍯 🥛 ☕ 🍵 🧃 🥤 🧋 🍺 🍻 🥂 🍷 🍹 🧊'],
+    ['⚽','Etkinlik ve nesneler','⚽ 🏀 🏈 ⚾ 🎾 🏐 🎱 🏓 🏸 🥊 🚴 🏊 🏆 🥇 🥈 🥉 🎖️ 🎉 🎊 🎈 🎁 🎀 🎂 🎄 🎃 🎆 🎇 🧨 🎮 🕹️ 🎲 🧩 🎯 🎳 🎤 🎧 🎵 🎶 🎸 🎹 🥁 🎬 📷 📸 📱 💻 ⌚ 💡 🔦 📚 ✏️ 📌 📎 ✂️ 🔑 🔒 🛠️ ⏰ ⌛ 💰 💳 🚗 🚕 🚌 🏍️ 🚲 ✈️ 🚀 🏠 🏖️ 🏔️ 🗺️'],
+    ['✅','Semboller','✅ ☑️ ✔️ ❌ ❎ ➕ ➖ ❓ ❗ ‼️ ⁉️ 💲 ♻️ 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛ ⬜ 🔶 🔷 ▶️ ⏸️ ⏹️ ⏺️ ⏭️ 🔁 🔀 🔔 🔕 📢 ⚠️ 🚫 ⛔ 🆗 🆕 🆒 🆓 🔝 🔜 🔙 💤 ♾️ ©️ ®️ ™️ 🇹🇷 🏳️ 🏴 🏁']
+  ];
+  var emo=document.getElementById('emo'), emoAc=document.getElementById('emoAc'), emoSek=document.getElementById('emoSek'), emoIz=document.getElementById('emoIz'), emoK=1;
+  function sonEmo(){ try{ return JSON.parse(localStorage.getItem('so_emo')||'[]'); }catch(e){ return []; } }
+  function emoCiz(i){
+    emoK=i; emoIz.textContent=''; emoSek.querySelectorAll('button').forEach(function(b,j){ b.setAttribute('aria-pressed',j===i?'true':'false'); });
+    var L=i===0?sonEmo():EMO[i][2].split(' ');
+    if(!L.length) emoIz.appendChild(el('p','bos','Kullandığınız emojiler burada görünür.'));
+    L.forEach(function(e){ var b=el('button',null,e); b.type='button'; b.onclick=function(){ emoKoy(e); }; emoIz.appendChild(b); });
+    emoIz.scrollTop=0;
+  }
+  EMO.forEach(function(c,i){ var b=el('button',null,c[0]); b.type='button'; b.title=c[1]; b.setAttribute('aria-label',c[1]); b.onclick=function(){ emoCiz(i); }; emoSek.appendChild(b); });
+  function emoKoy(e){
+    var a=metin.selectionStart||0, z=metin.selectionEnd||0; metin.value=metin.value.slice(0,a)+e+metin.value.slice(z);
+    var p=a+e.length; metin.setSelectionRange(p,p); metin.dispatchEvent(new Event('input'));
+    var L=sonEmo().filter(function(x){ return x!==e; }); L.unshift(e); localStorage.setItem('so_emo',JSON.stringify(L.slice(0,32)));
+    if(matchMedia('(hover:hover)').matches) metin.focus();
+  }
+  function emoKapat(){ emo.hidden=true; emoAc.setAttribute('aria-expanded','false'); }
+  emoAc.onclick=function(){ if(!emo.hidden){ emoKapat(); return; } emo.hidden=false; emoAc.setAttribute('aria-expanded','true'); emoCiz(sonEmo().length?0:1); };
+  document.addEventListener('click',function(e){ if(!emo.hidden && !emo.contains(e.target) && e.target!==emoAc) emoKapat(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !emo.hidden){ emoKapat(); metin.focus(); } });
+
+  /* ---- GIF ve fotoğraf: düğmeyle seçilir, yapıştırılır (telefon klavyesinin GIF'leri dahil) ya da sürüklenir ---- */
+  var dosya=document.getElementById('dosya'), gonderBtn=document.querySelector('#yaz>button:last-child');
+  document.getElementById('resAc').onclick=function(){ dosya.click(); };
+  dosya.onchange=function(){ if(dosya.files[0]) yukle(dosya.files[0]); dosya.value=''; };
+  metin.addEventListener('paste',function(e){ var f=e.clipboardData && [].slice.call(e.clipboardData.files||[]).filter(function(x){ return /^image\//.test(x.type); })[0]; if(f){ e.preventDefault(); yukle(f); } });
+  var sa=document.querySelector('.so-ana');
+  sa.addEventListener('dragover',function(e){ if(e.dataTransfer && [].indexOf.call(e.dataTransfer.types,'Files')>=0){ e.preventDefault(); sa.classList.add('so-surukle'); } });
+  sa.addEventListener('dragleave',function(e){ if(!sa.contains(e.relatedTarget)) sa.classList.remove('so-surukle'); });
+  sa.addEventListener('drop',function(e){ sa.classList.remove('so-surukle'); var f=e.dataTransfer && e.dataTransfer.files[0]; if(f){ e.preventDefault(); yukle(f); } });
+  // Büyük fotoğraflar gönderilmeden küçültülür (GIF'e dokunulmaz, hareketi bozulmasın). Konum bilgisi de böylece silinir.
+  function kucult(f){
+    if(f.type==='image/gif' || !window.createImageBitmap) return Promise.resolve(f);
+    return createImageBitmap(f).then(function(bm){
+      var M=1600, r=Math.min(1,M/Math.max(bm.width,bm.height));
+      if(r===1 && f.size<1.5e6 && f.type!=='image/jpeg') return f;
+      var c=document.createElement('canvas'); c.width=Math.round(bm.width*r); c.height=Math.round(bm.height*r); var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(bm,0,0,c.width,c.height);
+      return new Promise(function(ok){ c.toBlob(function(b){ ok(b && (b.size<f.size*1.2 || f.type==='image/jpeg') ? new File([b],'foto.jpg',{type:'image/jpeg'}) : f); },'image/jpeg',.85); });
+    }).catch(function(){ return f; });
+  }
+  function yukle(f){
+    if(!/^image\/(gif|jpeg|png|webp)$/.test(f.type)){ hata.textContent='Yalnızca GIF, JPG, PNG ya da WEBP resim gönderilebilir.'; hata.hidden=false; return; }
+    var k=K, yazi=metin.value.trim(); hata.hidden=true; gonderBtn.disabled=true; var eski=gonderBtn.textContent; gonderBtn.textContent='Gönderiliyor…';
+    kucult(f).then(function(g){
+      if(g.size>8*1048576) throw new Error('Dosya çok büyük (en fazla 8 MB).');
+      var fd=new FormData(); fd.append('csrf',CS); fd.append('k',k); fd.append('t',yazi); fd.append('f',g,g.name||'resim');
+      return fetch('sohbet?api=yukle',{method:'POST',credentials:'same-origin',body:fd}).then(function(r){ return r.json().catch(function(){ throw new Error('Dosya gönderilemedi (sunucu kabul etmedi, daha küçük bir dosya deneyin).'); }); });
+    }).then(function(d){
+      if(d.err) throw new Error(d.err);
+      if(yazi && metin.value.trim()===yazi){ metin.value=''; metin.style.height=''; }
+      yenile(); liste.scrollTop=liste.scrollHeight;
+    }).catch(function(e){ hata.textContent=(e && e.message) || 'Dosya gönderilemedi, tekrar deneyin.'; hata.hidden=false; })
+      .then(function(){ gonderBtn.disabled=false; gonderBtn.textContent=eski; });
+  }
   if(!matchMedia('(hover:hover)').matches) metin.placeholder='Mesaj yazın…';
   document.getElementById('geri').onclick=function(){ so.classList.remove('acik'); };
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) yenile(); });
+  window.addEventListener('focus',function(){ yanipDur(); yenile(); });
+
+  /* ---- Telefon / bilgisayar bildirimleri (Web Push) ---- */
+  var bil=document.getElementById('bil'), VK=so.dataset.vk, kayit=null;
+  var ZIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+  var ZIL_YOK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.7 3A6 6 0 0 1 18 8c0 2.7.4 4.6 1 6"/><path d="M17 17H3s3-2 3-9c0-.6.1-1.2.3-1.8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></svg>';
+  function b64(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; var r=atob(s), a=new Uint8Array(r.length); for(var i=0;i<r.length;i++) a[i]=r.charCodeAt(i); return a; }
+  function api(ad,veri){ return fetch('sohbet?api='+ad,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({csrf:CS},veri))}).then(function(r){ return r.json(); }); }
+  function bilGoster(durum){
+    bil.hidden=false; bil.className='alt so-bil '+(durum==='acik'?'acik':'kapali');
+    bil.innerHTML=(durum==='acik'?ZIL:ZIL_YOK)+'<span>'+(durum==='acik'?'Bildirim açık':durum==='engel'?'Bildirim engelli':'Bildirimleri aç')+'</span>';
+    bil.title=durum==='acik'?'Bu cihazda bildirimleri kapat':durum==='engel'?'Tarayıcı bu siteye bildirim izni vermiyor':'Yeni mesaj gelince bu cihaza bildirim gelsin';
+    bil.dataset.d=durum;
+  }
+  function bilDurum(){
+    if(!kayit){ return; }
+    if(Notification.permission==='denied'){ bilGoster('engel'); return; }
+    kayit.pushManager.getSubscription().then(function(s){
+      if(s && Notification.permission==='granted'){ api('abone',{e:s.endpoint}); bilGoster('acik'); }  // adres değiştiyse sunucu da güncellensin
+      else bilGoster('kapali');
+    });
+  }
+  bil.onclick=function(){
+    var d=bil.dataset.d; hata.hidden=true;
+    if(d==='engel'){ alert('Bu tarayıcı bildirimleri engellemiş.\n\nAdres çubuğundaki kilit / ayar simgesine dokunun, "Bildirimler" iznini "İzin ver" yapın, sonra sayfayı yenileyin.\n\nTelefonda uygulama olarak eklediyseniz: telefonun Ayarlar > Uygulamalar > (tarayıcı ya da Sohbet) > Bildirimler kısmından da açabilirsiniz.'); return; }
+    bil.disabled=true;
+    var is=d==='acik'
+      ? kayit.pushManager.getSubscription().then(function(s){ if(!s) return; return api('abone_sil',{e:s.endpoint}).then(function(){ return s.unsubscribe(); }); })
+      : Notification.requestPermission().then(function(p){
+          if(p!=='granted') return;
+          return kayit.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VK)}).then(function(s){
+            return api('abone',{e:s.endpoint}).then(function(r){ if(r.err){ s.unsubscribe(); throw new Error(r.err); } });
+          });
+        });
+    is.catch(function(e){ hata.textContent=(e&&e.message&&/[ğüşıöç]/i.test(e.message))?e.message:'Bildirimler açılamadı. Tarayıcı bu özelliği desteklemiyor olabilir.'; hata.hidden=false; })
+      .then(function(){ bil.disabled=false; bilDurum(); });
+  };
+  if('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && VK){
+    navigator.serviceWorker.register('sohbet-sw.js',{scope:'sohbet'}).then(function(r){ kayit=r; return navigator.serviceWorker.ready; }).then(bilDurum).catch(function(){});
+    navigator.serviceWorker.addEventListener('message',function(e){ if(e.data && e.data.ac && so_kanal(e.data.ac)) ac(e.data.ac); });
+  }
+  function so_kanal(k){ return k==='g' || /^d:\d+-\d+$/.test(k); }
+  // Çıkışta bu cihazın bildirimleri de kapansın
+  document.getElementById('cikis').addEventListener('submit',function(e){
+    if(!kayit) return; e.preventDefault(); var f=this;
+    kayit.pushManager.getSubscription().then(function(s){ if(s) return api('abone_sil',{e:s.endpoint}).then(function(){ return s.unsubscribe(); }); })
+      .catch(function(){}).then(function(){ if('clearAppBadge' in navigator) navigator.clearAppBadge().catch(function(){}); HTMLFormElement.prototype.submit.call(f); });
+  });
   if(matchMedia('(min-width:761px)').matches || localStorage.getItem('so_k')) so.classList.add('acik');
   yenile();
 })();
