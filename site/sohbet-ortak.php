@@ -8,7 +8,7 @@
 function so_tablolar($db){
   static $ok=false; if($ok) return; $ok=true;
   try{ $v=$db->query("SELECT v FROM settings WHERE k='sohbet_v'")->fetchColumn(); }catch(Throwable $e){ $v=false; }
-  if($v==='3') return;
+  if($v==='4') return;
   $db->exec("CREATE TABLE IF NOT EXISTS settings(k VARCHAR(40) PRIMARY KEY, v VARCHAR(255) NOT NULL) CHARSET=utf8mb4");
   $db->exec("CREATE TABLE IF NOT EXISTS chat_users(id INT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(30) NOT NULL, name VARCHAR(60) NOT NULL,
     pass VARCHAR(255) NOT NULL, active TINYINT(1) NOT NULL DEFAULT 1, seen INT NOT NULL DEFAULT 0, bakti INT NOT NULL DEFAULT 0, created INT NOT NULL DEFAULT 0, UNIQUE KEY u_username(username)) CHARSET=utf8mb4");
@@ -20,9 +20,12 @@ function so_tablolar($db){
   try{ $db->exec("ALTER TABLE chat_users ADD COLUMN bakti INT NOT NULL DEFAULT 0"); }catch(Throwable $e){}
   // ek: mesaja eklenmiş resim/GIF dosyasının adı (sohbet-dosya/ içinde), boşsa düz yazı
   try{ $db->exec("ALTER TABLE chat_msgs ADD COLUMN ek VARCHAR(100) NOT NULL DEFAULT ''"); }catch(Throwable $e){}
+  // Emoji tepkileri: kişi başına mesaj başına bir tepki. tv: mesajın tepkileri en son ne zaman değişti (ms), açık sayfalar buna bakıp günceller
+  try{ $db->exec("ALTER TABLE chat_msgs ADD COLUMN tv BIGINT NOT NULL DEFAULT 0"); }catch(Throwable $e){}
+  $db->exec("CREATE TABLE IF NOT EXISTS chat_tepki(msg_id INT NOT NULL, user_id INT NOT NULL, e VARCHAR(32) NOT NULL, z INT NOT NULL DEFAULT 0, PRIMARY KEY(msg_id,user_id)) CHARSET=utf8mb4");
   $db->exec("CREATE TABLE IF NOT EXISTS chat_push(id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, eh CHAR(64) NOT NULL, endpoint TEXT NOT NULL,
     created INT NOT NULL, UNIQUE KEY u_eh(eh), INDEX k_user(user_id)) CHARSET=utf8mb4");
-  $db->prepare("REPLACE INTO settings(k,v) VALUES('sohbet_v','3')")->execute();
+  $db->prepare("REPLACE INTO settings(k,v) VALUES('sohbet_v','4')")->execute();
 }
 function so_kullanicilar($db){ so_tablolar($db); return $db->query("SELECT id,username,name,active,seen,created FROM chat_users ORDER BY active DESC, name")->fetchAll(); }
 function so_kanal_dm($a,$b){ $a=(int)$a; $b=(int)$b; return 'd:'.min($a,$b).'-'.max($a,$b); }
@@ -49,6 +52,7 @@ function so_temizle($db,$zorla=false){
   $q=$db->prepare("SELECT ek FROM chat_msgs WHERE created<? AND ek<>''"); $q->execute([$sinir]);
   foreach($q->fetchAll(PDO::FETCH_COLUMN) as $e) @unlink($d.'/'.basename(explode('|',$e)[0]));
   $db->prepare("DELETE FROM chat_msgs WHERE created<?")->execute([$sinir]);
+  $db->exec("DELETE FROM chat_tepki WHERE msg_id NOT IN (SELECT id FROM chat_msgs)");
   foreach(glob($d.'/*')?:[] as $f) if(preg_match('/\.(gif|jpg|png|webp)$/',$f) && filemtime($f)<$sinir-86400) @unlink($f);   // sahipsiz kalanlar
 }
 
