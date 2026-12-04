@@ -58,6 +58,16 @@ function so_okunmamis($db,$me){
   return $ok;
 }
 
+// @Ad ya da @herkes geçen, okunmamış Genel mesajları: [sayı, en son bahseden kişinin id'si]
+function so_bahs_var($b,$ad){ return mb_stripos($b,'@'.$ad)!==false || mb_stripos($b,'@herkes')!==false; }
+function so_bahs_say($db,$me,$ad){
+  $q=$db->prepare("SELECT m.body,m.user_id FROM chat_msgs m LEFT JOIN chat_read r ON r.user_id=? AND r.kanal='g'
+    WHERE m.kanal='g' AND m.user_id<>? AND m.sil=0 AND m.id>COALESCE(r.son_id,0) AND m.body LIKE '%@%' ORDER BY m.id");
+  $q->execute([$me,$me]); $n=0; $kim=0;
+  foreach($q->fetchAll() as $r) if(so_bahs_var($r['body'],$ad)){ $n++; $kim=(int)$r['user_id']; }
+  return [$n,$kim];
+}
+
 /* ---------- Giriş / çıkış ---------- */
 $msg='';
 if(isset($_POST['giris'])){
@@ -177,9 +187,10 @@ if(isset($_GET['api'])){
     if($ok){ $A=$ad(); $ids=implode(',',array_map(fn($x)=>(int)$x['mx'],$ok));
       $son=[]; foreach($db->query("SELECT id,user_id,body,created,ek FROM chat_msgs WHERE id IN($ids)")->fetchAll() as $r) $son[(int)$r['id']]=$r;
       foreach($ok as $k=>$x){ $r=$son[$x['mx']]??null; if(!$r) continue; $top+=$x['n'];
+        $bk=''; if($k==='g'){ [$bn,$bkim]=so_bahs_say($db,$me,$ben['name']); if($bn) $bk=$A[$bkim]??'Biri'; }
         $t=preg_replace('/\s+/u',' ',$r['body']); if(mb_strlen($t)>160) $t=mb_substr($t,0,157).'…';
         if($r['ek']!=='') $t=(substr(explode('|',$r['ek'])[0],-4)==='.gif'?'GIF':'📷 Fotoğraf').($t!==''?' · '.$t:'');
-        $L[]=['k'=>$k,'n'=>$x['n'],'id'=>$x['mx'],'kim'=>$A[$r['user_id']]??'Silinmiş kullanıcı','t'=>$t,'z'=>(int)$r['created'],'bahs'=>$k==='g' && mb_stripos($r['body'],'@'.$ben['name'])!==false]; }
+        $L[]=['k'=>$k,'n'=>$x['n'],'id'=>$x['mx'],'kim'=>$A[$r['user_id']]??'Silinmiş kullanıcı','t'=>$t,'z'=>(int)$r['created'],'bahs'=>$bk]; }
       usort($L,fn($a,$b)=>$b['id']<=>$a['id']); }
     $dk='sohbet_dene_'.$me; $dene=(int)so_ayar($db,$dk)>$now-120; if($dene) $db->prepare("DELETE FROM settings WHERE k=?")->execute([$dk]);
     so_json(['toplam'=>$top,'k'=>$L,'dene'=>$dene]);
@@ -264,7 +275,7 @@ if(isset($_GET['api'])){
   $gordu=0;   // özel konuşmada karşı tarafın en son okuduğu mesaj
   if($k!=='g'){ preg_match('/^d:(\d+)-(\d+)$/',$k,$mm); $o=(int)$mm[1]===$me?(int)$mm[2]:(int)$mm[1];
     $q=$db->prepare("SELECT son_id FROM chat_read WHERE user_id=? AND kanal=?"); $q->execute([$o,$k]); $gordu=(int)$q->fetchColumn(); }
-  so_json(['k'=>$k,'m'=>$bicim($r),'deg'=>$deg,'yaz'=>$yaz,'gordu'=>$gordu,'tv'=>$tvS,'dahaVar'=>$dahaVar,'genel'=>$ok['g']??0,'kisi'=>$kisi,'sonId'=>$sonId,'sonKim'=>$sonKim?($ad()[$sonKim]??''):'']);
+  so_json(['k'=>$k,'m'=>$bicim($r),'deg'=>$deg,'yaz'=>$yaz,'gordu'=>$gordu,'tv'=>$tvS,'dahaVar'=>$dahaVar,'genel'=>$ok['g']??0,'genelBahs'=>isset($ok['g'])?so_bahs_say($db,$me,$ben['name'])[0]:0,'kisi'=>$kisi,'sonId'=>$sonId,'sonKim'=>$sonKim?($ad()[$sonKim]??''):'']);
 }
 $C=h($_SESSION['csrf']);
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex, nofollow">
@@ -379,6 +390,11 @@ html,body{height:100%}
 .so-an[hidden]{display:none}
 .so-an button{all:unset;padding:8px 10px;border-radius:7px;cursor:pointer;font-weight:600}
 .so-an button.sec,.so-an button:hover{background:var(--s2)}
+.so-an small{display:block;font-weight:400;font-size:.75rem;color:var(--mut)}
+.say.bahs{background:#ff3b4f;color:#fff;margin-left:auto}.say.bahs+.say{margin-left:4px}
+.an[data-ad]{cursor:pointer}.an[data-ad]:hover{text-decoration:underline}
+#anAc{font-weight:800;font-size:1.3rem}#anAc[hidden]{display:none}
+@media(max-width:480px){.so-ik{width:36px}.so-yaz{padding-left:8px;padding-right:8px}}
 .tp-bar{flex-wrap:wrap;border-radius:16px!important;max-width:calc(100vw - 16px)}
 .tp-is{flex-basis:100%;display:flex;flex-wrap:wrap;gap:2px;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
 .tp-is button{all:unset;cursor:pointer;padding:6px 10px;border-radius:8px;font-size:.85rem;font-weight:600;color:var(--ink)}
@@ -421,7 +437,7 @@ html,body{height:100%}
 <div class="so-an" id="an" hidden role="listbox" aria-label="Bahsedilecek kişi"></div>
 <div class="so-ybar" id="yBar" hidden><span id="yBarT"></span><button type="button" id="yBarX" aria-label="Vazgeç" title="Vazgeç (Esc)">✕</button></div>
 <input type="file" id="dosya" accept="image/gif,image/jpeg,image/png,image/webp" hidden>
-<form class="so-yaz" id="yaz"><button type="button" class="so-ik" id="emoAc" aria-label="Emoji" aria-expanded="false" title="Emoji">😊</button><button type="button" class="so-ik" id="resAc" aria-label="GIF ya da fotoğraf gönder" title="GIF ya da fotoğraf gönder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></button><textarea id="metin" rows="1" maxlength="4000" placeholder="Mesaj yazın… (Enter gönderir, Shift+Enter alt satır)" aria-label="Mesaj"></textarea><button>Gönder</button></form>
+<form class="so-yaz" id="yaz"><button type="button" class="so-ik" id="emoAc" aria-label="Emoji" aria-expanded="false" title="Emoji">😊</button><button type="button" class="so-ik" id="resAc" aria-label="GIF ya da fotoğraf gönder" title="GIF ya da fotoğraf gönder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></button><button type="button" class="so-ik" id="anAc" aria-label="Birini etiketle" title="Birini etiketle (@)">@</button><textarea id="metin" rows="1" maxlength="4000" placeholder="Mesaj yazın… (Enter gönderir, Shift+Enter alt satır)" aria-label="Mesaj"></textarea><button>Gönder</button></form>
 </section></div>
 <script>
 (function(){
@@ -429,16 +445,17 @@ html,body{height:100%}
   var yan=document.getElementById('yan'), liste=document.getElementById('liste'), metin=document.getElementById('metin'), hata=document.getElementById('hata'), baslik=document.getElementById('baslik');
   var uk=new URLSearchParams(location.search).get('k');               // bildirime dokununca ?k=... ile gelir
   if(uk){ localStorage.setItem('so_k',uk); history.replaceState(null,'','sohbet'); }
-  var K=localStorage.getItem('so_k')||'g', son=0, ilk=0, sira=0, zam=null, kisiler=[], genel=0, sonGun='';
+  var K=localStorage.getItem('so_k')||'g', son=0, ilk=0, sira=0, zam=null, kisiler=[], genel=0, genelBahs=0, sonGun='';
   var GUN=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
   function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
   function gunAd(d){ var b=new Date(); b.setHours(0,0,0,0); var f=Math.round((b-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
     return f===0?'Bugün':f===1?'Dün':f<7?GUN[d.getDay()]:d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}); }
   // @Ad Soyad bahsetmeleri vurgulanır (bana yazılmışsa sarı)
-  function isimRe(){ var A=kisiler.map(function(p){ return p.ad; }).concat([BEN_AD]).filter(Boolean).sort(function(a,b){ return b.length-a.length; });
+  function isimRe(){ var A=kisiler.map(function(p){ return p.ad; }).concat([BEN_AD,'herkes']).filter(Boolean).sort(function(a,b){ return b.length-a.length; });
     return A.length?new RegExp('@('+A.map(function(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }).join('|')+')','g'):null; }
   function metinYaz(p,t){ var re=isimRe(), i=0, m; if(!re){ p.appendChild(document.createTextNode(t)); return; }
-    while((m=re.exec(t))){ if(m.index>i) p.appendChild(document.createTextNode(t.slice(i,m.index))); p.appendChild(el('span','an'+(m[1]===BEN_AD?' bana':''),m[0])); i=m.index+m[0].length; }
+    while((m=re.exec(t))){ if(m.index>i) p.appendChild(document.createTextNode(t.slice(i,m.index))); var sp=el('span','an'+(m[1]===BEN_AD||m[1]==='herkes'?' bana':''),m[0]);
+      if(m[1]!==BEN_AD && m[1]!=='herkes'){ sp.dataset.ad=m[1]; sp.title=m[1]+' ile özel konuş'; } p.appendChild(sp); i=m.index+m[0].length; }
     if(i<t.length) p.appendChild(document.createTextNode(t.slice(i))); }
   function linkli(p,t){ var r=/(https?:\/\/[^\s<]+)/g, i=0, m;
     while((m=r.exec(t))){ if(m.index>i) metinYaz(p,t.slice(i,m.index));
@@ -573,10 +590,10 @@ html,body{height:100%}
   function hataGoster(t){ hata.textContent=t; hata.hidden=false; hata.dataset.b=''; clearTimeout(hataZ); hataZ=setTimeout(function(){ hata.hidden=true; },9000); }
   function yanCiz(){
     yan.textContent='';
-    function bt(k,ad,n,on){ var b=el('button'); b.type='button'; b.dataset.k=k; if(k===K) b.setAttribute('aria-current','true');
+    function bt(k,ad,n,on,bh){ var b=el('button'); b.type='button'; b.dataset.k=k; if(k===K) b.setAttribute('aria-current','true');
       if(on!=null){ var s=el('span','nokta'+(on?' on':'')); s.title=on?'Çevrim içi':'Çevrim dışı'; b.appendChild(s); }
-      b.appendChild(el('span','ad',ad)); if(n) b.appendChild(el('span','say',n>99?'99+':n)); b.onclick=function(){ ac(k); }; yan.appendChild(b); }
-    bt('g','# Genel',genel,null);
+      b.appendChild(el('span','ad',ad)); if(bh){ var x=el('span','say bahs','@'); x.title='Sizden bahsedildi'; b.appendChild(x); } if(n) b.appendChild(el('span','say',n>99?'99+':n)); b.onclick=function(){ ac(k); }; yan.appendChild(b); }
+    bt('g','# Genel',genel,null,genelBahs);
     yan.appendChild(el('div','bas','Kişiler'));
     if(!kisiler.length) yan.appendChild(el('p','hint','Henüz başka kişi yok.'));
     kisiler.forEach(function(p){ bt(p.k,p.ad,p.n,p.on); });
@@ -613,7 +630,7 @@ html,body{height:100%}
     navigator.serviceWorker.getRegistration('sohbet').then(function(r){ if(r && r.getNotifications) r.getNotifications({tag:k}).then(function(L){ L.forEach(function(x){ x.close(); }); }); }).catch(function(){});
   }
   function adBul(k){ if(k==='g') return 'Genel'; for(var i=0;i<kisiler.length;i++) if(kisiler[i].k===k) return kisiler[i].ad; return 'Konuşma'; }
-  function ac(k){ K=k; localStorage.setItem('so_k',k); son=0; ilk=0; sonGun=''; sira++; MSG={}; TV=0; barKapat(); ybTemizle(); an.hidden=true; yazDurum.hidden=true; liste.textContent=''; baslik.textContent=adBul(k); so.classList.add('acik'); yanCiz(); yenile(); metin.focus(); }
+  function ac(k){ K=k; localStorage.setItem('so_k',k); son=0; ilk=0; sonGun=''; sira++; MSG={}; TV=0; barKapat(); ybTemizle(); an.hidden=true; yazDurum.hidden=true; liste.textContent=''; baslik.textContent=adBul(k); so.classList.add('acik'); document.getElementById('anAc').hidden=k!=='g'; yanCiz(); yenile(); metin.focus(); }
   function altta(){ return liste.scrollHeight-liste.scrollTop-liste.clientHeight<80; }
   function eskiDugme(){ var b=el('button','alt so-eski','Daha eski mesajlar'); b.type='button';
     b.onclick=function(){ var s=sira; fetch('sohbet?api=eski&k='+encodeURIComponent(K)+'&once='+ilk,{credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
@@ -625,9 +642,9 @@ html,body{height:100%}
     fetch('sohbet?api=yenile&k='+encodeURIComponent(K)+'&son='+son+'&tv='+TV+'&oku='+(b?1:0),{credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(d){
       if(d.cikis){ location.reload(); return; }
       if(s!==sira) return;
-      kisiler=d.kisi; genel=d.genel;
+      kisiler=d.kisi; genel=d.genel; genelBahs=d.genelBahs||0;
       if(d.k!==K){ K=d.k; }
-      baslik.textContent=adBul(K);
+      baslik.textContent=adBul(K); document.getElementById('anAc').hidden=K!=='g';
       var alt=altta()||son===0;
       if(son===0){ liste.textContent=''; MSG={}; if(d.dahaVar) liste.appendChild(eskiDugme()); if(!d.m.length) liste.appendChild(el('p','so-bos',K==='g'?'Genel sohbette henüz mesaj yok. İlk mesajı siz yazın.':'Henüz mesaj yok. İlk mesajı siz yazın.')); }
       else if(d.m.length){ var bos=liste.querySelector('.so-bos'); if(bos) bos.remove(); }
@@ -662,10 +679,10 @@ html,body{height:100%}
   function anKontrol(){
     var a=metin.selectionStart, m=/(^|\s)@([^\s@]{0,20})$/.exec(metin.value.slice(0,a));
     if(!m || K!=='g'){ an.hidden=true; return; }
-    var q=m[2].toLocaleLowerCase('tr'); anL=kisiler.filter(function(p){ var x=p.ad.toLocaleLowerCase('tr'); return x.indexOf(q)===0 || x.indexOf(' '+q)>0; }).slice(0,6);
+    var q=m[2].toLocaleLowerCase('tr'); anL=[{ad:'herkes',not:'Genel\'deki herkese bildirim gider'}].concat(kisiler).filter(function(p){ var x=p.ad.toLocaleLowerCase('tr'); return x.indexOf(q)===0 || x.indexOf(' '+q)>0; }).slice(0,6);
     if(!anL.length){ an.hidden=true; return; } anI=0; anCiz(); an.hidden=false;
   }
-  function anCiz(){ an.textContent=''; anL.forEach(function(p,i){ var b=el('button',i===anI?'sec':'','@'+p.ad); b.type='button'; b.onpointerdown=function(e){ e.preventDefault(); anSec(i); }; an.appendChild(b); }); }
+  function anCiz(){ an.textContent=''; anL.forEach(function(p,i){ var b=el('button',i===anI?'sec':'','@'+p.ad); if(p.not) b.appendChild(el('small','',p.not)); b.type='button'; b.onpointerdown=function(e){ e.preventDefault(); anSec(i); }; an.appendChild(b); }); }
   function anSec(i){ var p=anL[i], a=metin.selectionStart, s=metin.value.slice(0,a).replace(/@([^\s@]{0,20})$/,'@'+p.ad+' ');
     metin.value=s+metin.value.slice(a); metin.setSelectionRange(s.length,s.length); an.hidden=true; metin.focus(); }
   metin.addEventListener('keydown',function(e){
@@ -684,6 +701,12 @@ html,body{height:100%}
     if(!duzId && metin.value.trim() && Date.now()-sonYaz>3000){ sonYaz=Date.now(); api('yaziyor',{k:K}).catch(function(){}); }
   });
   metin.addEventListener('blur',function(){ setTimeout(function(){ an.hidden=true; },150); });
+  var anAc=document.getElementById('anAc'); anAc.hidden=K!=='g';
+  anAc.onpointerdown=function(e){ e.preventDefault(); };      // telefonda klavye kapanmasın
+  anAc.onclick=function(){ var a=metin.selectionStart, b=metin.selectionEnd, o=metin.value.slice(0,a), ek=(o && !/\s$/.test(o)?' ':'')+'@';
+    metin.value=o+ek+metin.value.slice(b); metin.setSelectionRange(a+ek.length,a+ek.length); metin.focus(); anKontrol(); };
+  liste.addEventListener('click',function(e){ var t=e.target.closest&&e.target.closest('.an[data-ad]'); if(!t) return;
+    var p=kisiler.filter(function(x){ return x.ad===t.dataset.ad; })[0]; if(p){ e.stopPropagation(); ac(p.k); } },true);
 
   /* ---- Emoji ---- */
   var EMO=[

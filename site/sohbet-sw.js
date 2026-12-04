@@ -32,7 +32,7 @@ self.addEventListener('push', function (e) {
         var var_ = {}; d.k.forEach(function (k) { var_[k.k] = 1; });
         acik.forEach(function (n) { if (!var_[n.tag] && n.tag !== 'dene') n.close(); });    // başka cihazda okunanlar kalkar
         return Promise.all(d.k.slice(0, 4).map(function (k, i) {
-          var baslik = k.bahs ? k.kim + ' sizden bahsetti · Genel' : k.k === 'g' ? k.kim + ' · Genel' : k.kim;
+          var baslik = k.bahs ? k.bahs + ' sizden bahsetti · Genel' : k.k === 'g' ? k.kim + ' · Genel' : k.kim;
           var govde = (k.n > 1 ? k.n + ' yeni mesaj · ' : '') + k.t;
           return self.registration.showNotification(baslik, {
             body: govde, tag: k.k, renotify: i === 0, icon: IKON, badge: ROZET,
