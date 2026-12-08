@@ -194,7 +194,7 @@ function loadAnalytics(){
     <li><a href="<?= e($ig) ?>" rel="noopener">Instagram</a></li>
     <li><a href="mailto:<?= e($mail) ?>"><?= e($mail) ?></a></li>
   </ul>
-  <p class="copy">© <?= date('Y') ?> Mikro 3D Atölye · <button type="button" class="linkbtn" id="consent-open">Çerez tercihi</button> · <a href="/gizlilik.php">Gizlilik ve çerezler</a> · <a href="/iade-politikasi">İade politikası</a></p>
+  <p class="copy">© <?= date('Y') ?> Mikro 3D Atölye · <button type="button" class="linkbtn" id="consent-open">Çerez tercihi</button> · <a href="/gizlilik.php">Gizlilik ve çerezler</a> · <a href="/iade-politikasi">İade politikası</a> · <a href="/stl-donustur">STL dönüştürücü</a></p>
 </div></footer>
 
 <div class="consent" id="consent" role="region" aria-label="Çerez tercihi" hidden>
