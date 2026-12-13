@@ -498,3 +498,35 @@ footer>.wrap>.copy:only-of-type{border-top:1px solid var(--rule);padding-top:18p
 :root[data-theme=light] .card h3 a:hover,:root[data-theme=light] .more:hover{color:var(--sun-t)}
 :root[data-theme=light] .theme-btn .i-sun{display:none}
 :root[data-theme=light] .theme-btn .i-moon{display:block}
+
+/* Üst menü: "3D Araçlar" açılır bölümü (arac-ortak.php). Masaüstünde üzerine gelince açılır; telefondaki açılır menüde alt satırlar hep görünür. */
+.top nav .dd{position:relative;display:flex;align-items:center;align-self:stretch}
+.top nav .dd-t::after{content:"";display:inline-block;width:.38em;height:.38em;margin-left:.45em;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-.22em) rotate(45deg)}
+.top nav .dd-m{position:absolute;top:100%;left:-14px;z-index:50;display:none;flex-direction:column;min-width:260px;padding:8px;background:var(--s-low);border-radius:0 0 12px 12px;box-shadow:0 18px 32px rgba(0,0,0,.45)}
+.top nav .dd:hover .dd-m,.top nav .dd:focus-within .dd-m{display:flex}
+.top nav .dd-m a:not(.btn){display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;font:600 1rem/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--text)}
+.top nav .dd-m a:not(.btn):hover,.top nav .dd-m a[aria-current]{background:var(--s-high);color:var(--sun-t)}
+.top nav .dd-m svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--sun-t);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top nav .dd-m .dd-all{margin-top:4px;border-top:1px solid var(--rule);border-radius:0 0 8px 8px;font-size:.9rem;color:var(--mut)}
+@media(min-width:1001px){:root:not([data-theme=dark]) .top nav .dd-m{box-shadow:0 18px 32px rgba(27,25,49,.18)}}
+@media(max-width:1000px){
+  .top nav .dd{display:block;align-self:auto}
+  .top nav .dd-t::after{display:none}
+  .top.open nav .dd-m{position:static;display:flex;min-width:0;padding:4px 0 8px 14px;background:none;box-shadow:none;border-radius:0}
+  .top.open nav .dd-m a:not(.btn){padding:11px 0;border-radius:0;border-bottom:1px solid var(--rule);font-size:1.05rem}
+  .top.open nav .dd-m a:not(.btn):hover,.top.open nav .dd-m a[aria-current]{background:none}
+  .top.open nav .dd-m .dd-all{display:none}
+}
+
+/* /3d-araclar sayfası */
+.araclar{background:var(--paper);padding:52px 0 80px}
+.araclar .wrap{max-width:1080px}
+.araclar h1{font-size:clamp(1.9rem,5vw,3rem);margin-bottom:12px}
+.araclar .lead{color:var(--mut);max-width:680px;margin-bottom:30px}
+.arac-k{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.arac-k a{display:flex;flex-direction:column;gap:10px;padding:24px;border-radius:var(--r);background:var(--s-high);color:var(--text);text-decoration:none;box-shadow:var(--hard);transition:transform .15s,box-shadow .15s}
+.arac-k a:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--s-deep)}
+.arac-k svg{width:40px;height:40px;fill:none;stroke:var(--sun-t);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.arac-k h2{font-size:1.6rem}
+.arac-k p{color:var(--mut);flex:1}
+.arac-k b{color:var(--sun-t);font-weight:700}

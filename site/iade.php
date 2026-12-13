@@ -1,4 +1,5 @@
 <?php
+require __DIR__.'/arac-ortak.php';
 /* İade ve değişim politikası (/iade-politikasi). Veritabanı gerektirmez. Yalnızca kusurlu, hasarlı ya da yanlış gönderilen ürünlerde iade/değişim yapılır. */
 $mail  = 'info@mikro3datolye.com.tr';
 $ig    = 'https://www.instagram.com/mikro3datolye';
@@ -29,7 +30,7 @@ function loadAnalytics(){
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/app-icon.php?s=180&amp;v=2">
 <script>(function(){var d=document.documentElement,K="m3d_tema",C={dark:"#1b1931",light:"#f5edda"};function sys(){return window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}function bar(){var t=d.getAttribute("data-theme"),m=document.querySelectorAll("meta[name=theme-color]");for(var i=0;i<m.length;i++)m[i].content=t?C[t]:(/light/.test(m[i].media)?C.light:C.dark)}var s=null;try{s=localStorage.getItem(K)}catch(e){}if(s==="light"||s==="dark"){d.setAttribute("data-theme",s);bar()}window.temaDegis=function(){var n=(d.getAttribute("data-theme")||sys())==="light"?"dark":"light";try{if(n===sys()){d.removeAttribute("data-theme");localStorage.removeItem(K)}else{d.setAttribute("data-theme",n);localStorage.setItem(K,n)}}catch(e){d.setAttribute("data-theme",n)}bar()}})();</script>
-<link rel="stylesheet" href="/site.css?v=13">
+<link rel="stylesheet" href="/site.css?v=14">
 <style>
 .legal{background:var(--paper);padding:56px 0 80px}
 .legal .wrap{max-width:820px}
@@ -57,7 +58,7 @@ ol{padding-left:1.3em;margin:10px 0 0}.legal ol li+li{margin-top:8px}
 
 <header class="top"><div class="wrap">
   <a class="logo" href="/" aria-label="Mikro 3D Atölye ana sayfa"><span class="mark" aria-hidden="true"></span><span><b>Mikro 3D Atölye</b><small>Kişiye özel 3D baskı</small></span></a>
-  <nav aria-label="Ana menü"><a href="/#urunler">Ürünler</a><a href="/#ozel">Özel sipariş</a><a href="/#atolye">Atölye</a></nav>
+  <nav aria-label="Ana menü"><a href="/#urunler">Ürünler</a><a href="/#ozel">Özel sipariş</a><?= araclarMenu() ?><a href="/#atolye">Atölye</a></nav>
   <button class="theme-btn" type="button" onclick="temaDegis()" aria-label="Açık ya da koyu temaya geç" title="Açık / koyu tema"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
 </div></header>
 
@@ -143,7 +144,7 @@ ol{padding-left:1.3em;margin:10px 0 0}.legal ol li+li{margin-top:8px}
   function apply(v){ if(v==='evet') loadAnalytics(); box.hidden = (v==='evet'||v==='hayir'); }
   document.getElementById('consent-yes').onclick=function(){ set('evet'); apply('evet'); };
   document.getElementById('consent-no').onclick=function(){ set('hayir'); apply('hayir'); };
-  document.getElementById('consent-open').onclick=function(){ box.hidden=false; box.querySelector('button').focus(); };
+  var re=document.getElementById('consent-open'); if(re) re.onclick=function(){ box.hidden=false; box.querySelector('button').focus(); };
   apply(get());
 })();
 </script>

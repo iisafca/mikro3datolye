@@ -24,4 +24,6 @@ echo '  <url><loc>',x(SITE.'/gizlilik.php'),'</loc></url>',"\n";
 echo '  <url><loc>',x(SITE.'/iade-politikasi'),'</loc></url>',"\n";
 echo '  <url><loc>',x(SITE.'/maliyet-hesaplama'),'</loc></url>',"\n";
 echo '  <url><loc>',x(SITE.'/stl-donustur'),'</loc></url>',"\n";
+echo '  <url><loc>',x(SITE.'/3d-araclar'),'</loc></url>',"\n";
+echo '  <url><loc>',x(SITE.'/gridfinity-tasarim'),'</loc></url>',"\n";
 echo '</urlset>',"\n";
