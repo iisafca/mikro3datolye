@@ -34,6 +34,8 @@ RewriteRule ^maliyet-hesaplama/?$ maliyet.php [L,QSA]
 RewriteRule ^stl-donustur/?$ stl.php [L,QSA]
 RewriteRule ^3d-araclar/?$ araclar.php [L,QSA]
 RewriteRule ^gridfinity-tasarim/?$ gridfinity.php [L,QSA]
+# Mikro Harf Stüdyosu: ışıklı harf tasarlayıcı (isikli-harf/yayinla.py üretir)
+RewriteRule ^harf-studyosu/?$ harf-studyosu.html [L,QSA]
 # Site haritası ürünlerle birlikte otomatik oluşur
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 # Google Merchant Center ürün dosyası (Merchant Center her gün buradan çeker)

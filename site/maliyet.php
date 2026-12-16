@@ -27,6 +27,11 @@ function loadAnalytics(){
 <meta property="og:title" content="3D Baskı Maliyet Hesaplama">
 <meta property="og:description" content="Filament, elektrik, makine payı, işçilik ve fireyle 3D baskının gerçek maliyetini ve önerilen satış fiyatını hesaplayın.">
 <meta property="og:url" content="https://mikro3datolye.com.tr/maliyet-hesaplama">
+<meta property="og:image" content="https://mikro3datolye.com.tr/og-araclar.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mikro 3D Atölye: 3D baskı için ücretsiz araçlar">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#1b1931" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5edda" media="(prefers-color-scheme: light)">

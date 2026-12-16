@@ -27,6 +27,11 @@ function loadAnalytics(){
 <meta property="og:title" content="BIN'den STL'ye Dönüştürücü">
 <meta property="og:description" content=".bin, glTF, GLB, OBJ, PLY ve 3MF dosyalarını 50 MB'a kadar STL'ye çevirin. Dosya yüklenmez, tarayıcıda dönüştürülür.">
 <meta property="og:url" content="https://mikro3datolye.com.tr/stl-donustur">
+<meta property="og:image" content="https://mikro3datolye.com.tr/og-araclar.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mikro 3D Atölye: 3D baskı için ücretsiz araçlar">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#1b1931" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5edda" media="(prefers-color-scheme: light)">

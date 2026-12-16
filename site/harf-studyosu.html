@@ -1,0 +1,3202 @@
+<!DOCTYPE html>
+<html lang="tr" data-surum="musteri">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mikro Harf Stüdyosu: Işıklı Harf ve LED Tabela Tasarla | Mikro 3D Atölye</title>
+<meta name="description" content="Yazınızı ya da logonuzu ışıklı harf lambaya çevirin: neon, halo, kutu tabela ve 11 stil. Ölçüyü ve rengi seçin, 3D önizleyin, WhatsApp'tan sipariş verin.">
+<link rel="canonical" href="https://mikro3datolye.com.tr/harf-studyosu">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:site_name" content="Mikro 3D Atölye">
+<meta property="og:title" content="Mikro Harf Stüdyosu: Işıklı Harf ve LED Tabela Tasarla">
+<meta property="og:description" content="Yazınızı ya da logonuzu ışıklı harf lambaya çevirin: neon, halo, kutu tabela ve 11 stil. Ölçüyü ve rengi seçin, 3D önizleyin, WhatsApp'tan sipariş verin.">
+<meta property="og:url" content="https://mikro3datolye.com.tr/harf-studyosu">
+<meta property="og:image" content="https://mikro3datolye.com.tr/og-araclar.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3d5afe">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Mikro Harf Stüdyosu", "url": "https://mikro3datolye.com.tr/harf-studyosu", "description": "Yazınızı ya da logonuzu ışıklı harf lambaya çevirin: neon, halo, kutu tabela ve 11 stil. Ölçüyü ve rengi seçin, 3D önizleyin, WhatsApp'tan sipariş verin.", "applicationCategory": "DesignApplication", "operatingSystem": "Web", "inLanguage": "tr", "image": "https://mikro3datolye.com.tr/og-araclar.png", "publisher": {"@type": "Organization", "name": "Mikro 3D Atölye", "url": "https://mikro3datolye.com.tr/"}}</script>
+<style>
+  :root {
+    --bg: #eceef3; --panel: #ffffff; --panel2: #f3f5f9; --line: #dfe3ea; --line2: #c9cfda;
+    --text: #1c2230; --muted: #687286; --accent: #3d5afe; --accent2: #e9edff; --accent3: #c7d0ff;
+    --ok: #1fa971; --warn: #d9930d; --err: #e0453c; --info: #3d7bfd; --shadow: 0 3px 14px rgba(25, 35, 70, .09);
+  }
+  :root.dark {
+    --bg: #121418; --panel: #1b1e24; --panel2: #23272f; --line: #2d323b; --line2: #3b414c;
+    --text: #e6e8ec; --muted: #9aa2ae; --accent: #6b83ff; --accent2: #262d4d; --accent3: #3c4a8f;
+    --shadow: 0 3px 14px rgba(0, 0, 0, .35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
+  :root[data-surum=musteri] .atolye, :root[data-surum=atolye] .musteri { display: none !important; }
+  #app { display: grid; grid-template-rows: 56px 1fr; grid-template-columns: 1fr 54px 372px; height: 100vh; }
+  #app.swap { grid-template-columns: 372px 54px 1fr; }
+  #app.swap main { order: 3; } #app.swap #rail { order: 2; } #app.swap #panel { order: 1; }
+  #app.nopanel { grid-template-columns: 1fr 54px 0; } #app.nopanel #panel { display: none; }
+  #app.swap.nopanel { grid-template-columns: 0 54px 1fr; }
+
+  /* üst çubuk */
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 0 14px;
+    background: var(--panel); border-bottom: 1px solid var(--line); z-index: 5; }
+  .brand { color: inherit; text-decoration: none; }
+  .brand { font-weight: 800; letter-spacing: .5px; font-size: 16px; white-space: nowrap; }
+  .brand span { color: var(--accent); }
+  .brand small { font-weight: 600; font-family: Consolas, monospace; font-size: 11px; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+  #docName { color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seg { display: inline-flex; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: transparent; border-radius: 8px; padding: 6px 12px; display: inline-flex; gap: 6px; align-items: center; color: var(--text); }
+  .seg button.on { background: var(--accent); color: #fff; box-shadow: 0 1px 4px rgba(61, 90, 254, .35); }
+  header .grow { flex: 1; }
+  header .center { position: absolute; left: 50%; transform: translateX(-50%); }
+
+  /* genel kontroller */
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 11px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--line2); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary, button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.icon { padding: 6px; width: 34px; height: 34px; display: inline-grid; place-items: center; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  [hidden] { display: none !important; }
+  input[type=number], input[type=text], select, textarea {
+    width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 8px; font: inherit; }
+  textarea { resize: vertical; min-height: 58px; font-size: 15px; }
+  input[type=number] { text-align: right; }
+  input[type=color] { width: 30px; height: 24px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); padding: 1px; }
+  input[type=checkbox] { justify-self: end; width: 16px; height: 16px; accent-color: var(--accent); }
+  input[type=range] { accent-color: var(--accent); }
+
+  /* görünüm */
+  main { position: relative; overflow: hidden; }
+  #view { position: absolute; inset: 0; }
+  .card { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+  #toolbar { top: 12px; left: 12px; padding: 8px 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 290px); }
+  #toolbar label { color: var(--muted); display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+  #toolbar .mont { display: grid; gap: 2px; min-width: 150px; }
+  #toolbar .mont div { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+  #toolbar .mont b { font-family: Consolas, monospace; font-weight: 600; color: var(--text); }
+  #preview { top: 12px; right: 12px; width: 236px; padding: 8px 10px 6px; }
+  .cap { font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); font-weight: 600; text-align: center; }
+  #sectionBox svg { display: block; width: 100%; height: auto; }
+  #preview .lg { display: flex; gap: 12px; justify-content: center; font-size: 11px; color: var(--muted); }
+  #preview .lg i { display: inline-block; width: 9px; height: 9px; border: 1px solid #7d8696; vertical-align: -1px; margin-right: 4px; }
+  #toolrail { left: 12px; top: 50%; transform: translateY(-50%); padding: 5px; display: grid; gap: 4px; }
+  #toolrail button { border: 0; width: 38px; height: 38px; display: grid; place-items: center; padding: 0; background: transparent; position: relative; }
+  #toolrail button.on { background: var(--accent); color: #fff; }
+  #toolrail hr { border: 0; border-top: 1px solid var(--line); margin: 2px 4px; }
+  [data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 46px; top: 50%; transform: translateY(-50%); white-space: nowrap;
+    background: #1c2230; color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 6px; z-index: 20; pointer-events: none; font-weight: 400; }
+  #rail [data-tip]:hover::after { left: auto; right: 48px; }
+  #app.swap #rail [data-tip]:hover::after { right: auto; left: 48px; }
+  #toolHint { position: absolute; left: 50%; top: auto; bottom: 18px; transform: translateX(-50%); background: var(--accent); color: #fff; padding: 7px 14px;
+    border-radius: 20px; box-shadow: var(--shadow); display: none; z-index: 4; }
+  #legend { left: 12px; bottom: 12px; padding: 10px 12px; min-width: 250px; font-size: 12.5px; }
+  #legend .t { font-weight: 700; margin-bottom: 4px; }
+  #legend table { border-collapse: collapse; width: 100%; }
+  #legend td { padding: 1px 0; }
+  #legend td:last-child { text-align: right; padding-left: 14px; font-variant-numeric: tabular-nums; font-family: Consolas, monospace; font-size: 12px; }
+  #legend tr.sep td { border-top: 1px solid var(--line); padding-top: 4px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  #info { right: 12px; bottom: 12px; width: 340px; max-height: calc(100% - 230px); display: flex; flex-direction: column; }
+  #info .head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; cursor: pointer; font-weight: 600; }
+  #info .head span { color: var(--muted); font-weight: 400; }
+  #msgs { padding: 0 10px 10px; display: grid; gap: 5px; overflow-y: auto; }
+  #info.closed #msgs { display: none; }
+  .msg { padding: 6px 9px; border-radius: 8px; font-size: 12px; border-left: 3px solid; background: var(--panel2); }
+  .msg.ok { border-color: var(--ok); } .msg.info { border-color: var(--info); } .msg.warn { border-color: var(--warn); } .msg.err { border-color: var(--err); }
+  #busy { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--panel); box-shadow: var(--shadow);
+    border: 1px solid var(--line); padding: 7px 14px; border-radius: 20px; display: none; z-index: 4; }
+
+  /* ikon çubuğu ve panel */
+  #rail { background: var(--panel); border-left: 1px solid var(--line); border-right: 1px solid var(--line); display: flex; flex-direction: column;
+    align-items: center; gap: 4px; padding: 10px 0; }
+  #rail button { width: 40px; height: 40px; border: 0; padding: 0; display: grid; place-items: center; position: relative; background: transparent; color: var(--muted); }
+  #rail button.on { background: var(--accent); color: #fff; }
+  #rail button:hover:not(.on) { background: var(--panel2); color: var(--text); }
+  #rail .sp { flex: 1; }
+  #panel { background: var(--panel); overflow-y: auto; padding: 14px 16px 28px; }
+  #panel h2 { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 2px 0 12px; font-weight: 700; }
+  #panel h3 { font-size: 12.5px; margin: 16px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+  #panel h3:first-of-type { border-top: 0; padding-top: 0; margin-top: 4px; }
+  .row { display: grid; grid-template-columns: 1fr 104px; align-items: center; gap: 8px; margin: 6px 0; }
+  .row label { color: var(--muted); }
+  .row.full { grid-template-columns: 1fr; }
+  .row:has(> select) { grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.4fr); }
+  .hint { color: var(--muted); font-size: 12px; margin: 5px 0; }
+  .btns { display: grid; gap: 6px; margin-top: 6px; }
+  .src { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .src button { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; }
+  .src button b { font-size: 12.5px; } .src button small { color: var(--muted); font-size: 11px; font-weight: 400; }
+  .src button.on small { color: #e3e8ff; }
+  .styles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .scard { border: 1.5px solid var(--line); border-radius: 12px; padding: 6px 6px 7px; background: var(--panel2); display: grid; gap: 3px; cursor: pointer; text-align: center; color: var(--text); }
+  .scard svg { width: 100%; height: 74px; }
+  .scard b { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; }
+  .scard small { color: var(--muted); font-size: 11px; line-height: 1.25; }
+  .scard.on { border-color: var(--accent); background: var(--accent2); box-shadow: 0 0 0 2px var(--accent3); color: var(--accent); font-weight: 400; }
+  .scard.on small { color: var(--accent); }
+  .stylebox { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
+  .stylebox .row input, .stylebox .row select { background: var(--panel); }
+  .tlist { display: grid; gap: 4px; margin: 6px 0; }
+  .tlist div { display: flex; justify-content: space-between; align-items: center; background: var(--panel2); border-radius: 8px; padding: 4px 8px; font-family: Consolas, monospace; font-size: 12px; }
+  .tlist button { padding: 2px 8px; font-size: 12px; }
+  .layer { display: grid; grid-template-columns: 22px 1fr auto auto; gap: 8px; align-items: center; padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; background: var(--panel2); }
+  .layer input[type=checkbox] { justify-self: start; }
+  .parts { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .parts td { padding: 3px 4px; border-bottom: 1px solid var(--line); }
+  .parts td:last-child { text-align: right; font-family: Consolas, monospace; }
+  .guide { border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; background: var(--panel2); }
+  .guide summary { padding: 9px 11px; cursor: pointer; font-weight: 600; list-style: none; display: flex; gap: 8px; align-items: center; }
+  .guide summary::before { content: attr(data-n); display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; background: var(--accent2); color: var(--accent); font-size: 11px; }
+  .guide div { padding: 0 12px 10px; color: var(--text); }
+  .guide li { margin: 3px 0; }
+  .guide ol, .guide ul { padding-left: 18px; margin: 4px 0; }
+  .kbd { font-family: Consolas, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .otab { width: 100%; border-collapse: collapse; margin: 4px 0 10px; }
+  .otab td { padding: 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .otab td:first-child { color: var(--muted); width: 38%; }
+  .otab td:last-child { font-weight: 600; }
+  button.wa { background: #1fa855; border-color: #1fa855; color: #fff; font-weight: 600; }
+  #orderBtn svg { margin-right: 6px; vertical-align: -4px; }
+  /* telefon ve dar ekran: görünüm üstte, panel altta akar */
+  @media (max-width: 820px) {
+    html, body { height: auto; }
+    #app, #app.swap, #app.nopanel, #app.swap.nopanel { grid-template-columns: 1fr; grid-template-rows: 52px 50vh 52px auto; height: auto; min-height: 100dvh; }
+    #app main, #app #rail, #app #panel { order: 0; }
+    #app.nopanel #panel { display: block; }
+    header { position: sticky; top: 0; gap: 8px; padding: 0 10px; height: 52px; }
+    #docName, header .seg { display: none; }
+    .brand { font-size: 14px; }
+    main { grid-row: 2; position: sticky; top: 52px; z-index: 3; border-bottom: 1px solid var(--line); }
+    #rail { grid-row: 3; flex-direction: row; overflow-x: auto; padding: 5px 8px; position: sticky; top: calc(52px + 50vh); z-index: 3; border: 0; border-bottom: 1px solid var(--line); }
+    #rail .sp, #panelToggle, #swapBtn { display: none; }
+    #rail button { flex: none; }
+    #rail [data-tip]:hover::after { display: none; }
+    #panel { grid-row: 4; overflow: visible; padding-bottom: 40px; }
+    #preview, #toolrail, #legend, #toolHint { display: none !important; }
+    #toolbar { max-width: calc(100% - 24px); top: 8px; left: 8px; }
+    #info { width: auto; left: 8px; right: 8px; bottom: 8px; max-height: 45%; }
+    .scards, #styleCards { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "opentype": "https://cdn.jsdelivr.net/npm/opentype.js@2.0.2/dist/opentype.mjs",
+  "manifold": "https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js"
+} }
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-texture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v6"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-3 3-2.3-2.3a4 4 0 0 0-5-5z"/><path d="M12 12l-8 8"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-drill" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="1"/><path d="M12 15v6M6 21h12"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M12 13v4M6 21h12M8 17h8"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M9 21H5a2 2 0 0 1-2-2v-4"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24"><path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z"/><path d="M9 8.5c0 3 2.5 6.5 6.5 6.5l1-1.6-2-1-1 .8c-1-.5-2-1.5-2.4-2.4l.8-1-1-2z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+</svg>
+<div id="app">
+<header>
+  <a class="brand" id="brand" href="/" title="Mikro 3D Atölye ana sayfa">MİKRO <span>HARF</span><small>stüdyosu</small></a>
+  <span id="docName">—</span>
+  <div class="seg center" id="viewSeg">
+    <button id="vAsm" class="on"><svg class="i"><use href="#i-cube"/></svg>3D Model</button>
+    <button id="vPrint" class="atolye"><svg class="i"><use href="#i-grid"/></svg>Tablalar</button>
+    <button id="vTex"><svg class="i"><use href="#i-texture"/></svg>Doku</button>
+  </div>
+  <div class="grow"></div>
+  <button class="icon" id="themeBtn" title="Açık / koyu tema"><svg class="i"><use href="#i-moon"/></svg></button>
+  <button class="primary atolye" id="exp3mf">3MF indir</button>
+  <button class="wa musteri" id="orderBtn"><svg class="i"><use href="#i-wa"/></svg>Sipariş ver</button>
+</header>
+
+<main>
+  <div id="view"></div>
+  <div id="toolbar" class="card">
+    <div class="mont"><div>Montaj <b id="explodeV">0 mm</b></div><input type="range" id="explode" min="0" max="60" value="0"></div>
+    <button class="icon" id="camReset" title="Görünümü ortala"><svg class="i"><use href="#i-target"/></svg></button>
+    <label><input type="checkbox" id="glow"> Işığı yak</label>
+    <label>LED <input type="color" id="ledColor" value="#ff3fa4"></label>
+    <label>Gövde <input type="color" id="bodyColor" value="#f2f2f2"></label>
+  </div>
+  <div id="preview" class="card">
+    <div class="cap">Canlı kesit</div>
+    <div id="sectionBox"></div>
+    <div class="lg"><span><i style="background:#cfd4dc"></i>Gövde</span><span><i style="background:#a9b9ff"></i>Işık geçiren</span><span><i style="background:#ffd24a"></i>LED</span></div>
+  </div>
+  <div id="toolrail" class="card atolye">
+    <button data-tool="hole" data-tip="Delik: modelde tıklayın"><svg class="i"><use href="#i-drill"/></svg></button>
+    <button data-tool="pin" data-tip="Montaj pimi: tıklayın"><svg class="i"><use href="#i-pin"/></svg></button>
+    <button data-tool="ball" data-tip="Bilyalı bağlantı: tıklayın"><svg class="i"><use href="#i-ball"/></svg></button>
+    <hr>
+    <button data-tool="cut" data-tip="Elle kesim: kesilecek yere tıklayın"><svg class="i"><use href="#i-cut"/></svg></button>
+  </div>
+  <div id="toolHint"></div>
+  <div id="legend" class="card">
+    <div class="t">Model ölçüleri</div>
+    <table id="stats"></table>
+  </div>
+  <div id="info" class="card">
+    <div class="head" id="infoHead">Durum <span id="msgCount"></span></div>
+    <div id="msgs"></div>
+  </div>
+  <div id="busy">Hesaplanıyor…</div>
+</main>
+
+<nav id="rail">
+  <button data-panel="kaynak" class="on" data-tip="Kaynak: yazı, SVG, resim"><svg class="i"><use href="#i-upload"/></svg></button>
+  <button data-panel="stil" data-tip="Harf stili"><svg class="i"><use href="#i-spark"/></svg></button>
+  <button data-panel="param" data-tip="Parametreler"><svg class="i"><use href="#i-sliders"/></svg></button>
+  <button data-panel="doku" data-tip="Doku (duvar deseni)"><svg class="i"><use href="#i-texture"/></svg></button>
+  <button class="atolye" data-panel="arac" data-tip="Araçlar: delik, pim, bilya, kesim"><svg class="i"><use href="#i-wrench"/></svg></button>
+  <button data-panel="katman" data-tip="Katmanlar ve parçalar"><svg class="i"><use href="#i-layers"/></svg></button>
+  <button data-panel="kayit" data-tip="Kayıtlı ayarlar"><svg class="i"><use href="#i-bookmark"/></svg></button>
+  <button class="atolye" data-panel="disa" data-tip="Yazıcı ve dışa aktarma"><svg class="i"><use href="#i-download"/></svg></button>
+  <button class="musteri" data-panel="siparis" data-tip="Sipariş"><svg class="i"><use href="#i-wa"/></svg></button>
+  <div class="sp"></div>
+  <button data-panel="rehber" data-tip="Rehberler"><svg class="i"><use href="#i-cap"/></svg></button>
+  <button id="panelToggle" data-tip="Paneli gizle / göster"><svg class="i"><use href="#i-panel"/></svg></button>
+  <button id="swapBtn" data-tip="Paneli öbür yana al"><svg class="i"><use href="#i-swap"/></svg></button>
+</nav>
+
+<aside id="panel">
+  <!-- 1 kaynak -->
+  <section data-panel="kaynak">
+    <h2>Kaynak</h2>
+    <div class="src">
+      <button id="tabText" class="on"><b>Yazı</b><small>Fontla yaz</small></button>
+      <button id="tabSvg"><b>SVG</b><small>Vektör logo</small></button>
+      <button id="tabImg"><b>Resim</b><small>PNG / JPG logo</small></button>
+    </div>
+    <div id="paneText">
+      <div class="row full"><textarea data-k="text" spellcheck="false">Mikro</textarea></div>
+      <div class="row full"><select id="fontSel"></select></div>
+      <div class="btns atolye" style="grid-template-columns:1fr 1fr">
+        <button id="btnLocalFonts" title="Chrome / Edge: bilgisayarda kurulu tüm fontlar">Bilgisayar fontları</button>
+        <button id="btnFontFile">Font dosyası…</button>
+      </div>
+      <input type="file" id="fontFile" accept=".ttf,.otf,.woff" hidden>
+      <div class="row"><label>Harf aralığı (mm)</label><input type="number" data-k="spacing" value="0" step="0.5"></div>
+      <div class="row"><label>Satır aralığı (×)</label><input type="number" data-k="lineGap" value="1.0" step="0.05" min="0.5"></div>
+    </div>
+    <div id="paneSvg" hidden>
+      <div class="btns"><button id="btnSvg">SVG dosyası seç…</button></div>
+      <input type="file" id="svgFile" accept=".svg" hidden>
+      <div class="hint" id="svgName">Dolgulu (fill) yollar kullanılır; sadece çizgi (stroke) olan yollar atlanır.</div>
+    </div>
+    <div id="paneImg" hidden>
+      <div class="btns"><button id="btnImg">Resim seç (PNG, JPG)…</button></div>
+      <input type="file" id="imgFile" accept="image/png,image/jpeg,image/webp" hidden>
+      <div class="hint" id="imgName">Logo resmi siyah-beyaza çevrilip çizgilere dönüştürülür (vektörleştirme). Düz renkli, net logolar en iyi sonucu verir.</div>
+      <div class="row"><label>Eşik (0–255)</label><input type="number" data-k="imgThr" value="128" step="8" min="1" max="254"></div>
+      <div class="row"><label>Tersine çevir (açık renk şekil)</label><input type="checkbox" data-k="imgInv"></div>
+      <div class="row"><label>Yumuşatma (px)</label><input type="number" data-k="imgSmooth" value="1" step="0.5" min="0"></div>
+      <canvas id="imgPrev" style="width:100%;border-radius:8px;border:1px solid var(--line);background:#fff;display:none"></canvas>
+    </div>
+    <h3>Ölçü ve temizlik</h3>
+    <div class="row"><label>Yükseklik (mm)</label><input type="number" data-k="height" value="80" step="5" min="10"></div>
+    <div class="row"><label>Kalınlaştır (mm)</label><input type="number" data-k="thicken" value="0" step="0.5" min="0"></div>
+    <div class="row"><label>Köşe yuvarlatma (mm)</label><input type="number" data-k="cornerR" value="0" step="0.5" min="0"></div>
+    <div class="row"><label>İnce detay temizle (mm)</label><input type="number" data-k="minFeat" value="0" step="0.2" min="0"></div>
+    <div class="row"><label>Yazı kavisi (°)</label><input type="number" data-k="arcDeg" value="0" step="10" min="-300" max="300"></div>
+    <div class="hint">Kalınlaştır: ince fontları basılabilir yapar. Köşe yuvarlatma: sivri köşeleri yuvarlar. İnce detay temizle: bu değerden ince çizgi ve uçları siler (nozul 0,4 mm ise 0,8 girin). Yazı kavisi: yazıyı bir yay üzerine dizer; artı değer kemer gibi yukarı, eksi değer gülümseme gibi aşağı kıvırır.</div>
+  </section>
+
+  <!-- 2 stil -->
+  <section data-panel="stil" hidden>
+    <h2>Harf stilleri</h2>
+    <select data-k="style" hidden>
+      <option value="lit">lit</option><option value="dual">dual</option><option value="neon">neon</option><option value="halo">halo</option>
+      <option value="lace">lace</option><option value="perf">perf</option><option value="organic">organic</option><option value="tilt">tilt</option>
+      <option value="curve">curve</option><option value="lightbox">lightbox</option><option value="blade">blade</option>
+    </select>
+    <div class="styles" id="styleCards"></div>
+    <div class="stylebox" id="styleBox">
+      <div data-show="style=lit"><div class="hint"><b>Işıklı yüz.</b> Klasik kutu harf: LED şerit gövdenin içinde, ön yüz ışığı dağıtan kapak (beyaz ya da yarı saydam PLA).</div></div>
+      <div data-show="style=dual">
+        <div class="hint"><b>Çift sıra LED.</b> Kalın harflerde çizginin ortasına bir kaburga konur; iki yanına birer LED şerit yapışır. Işık geniş yüzeyde eşit dağılır, kaburga kapağı ortadan da taşır.</div>
+        <div class="row"><label>Kaburga kalınlığı (mm)</label><input type="number" data-k="ribW" value="1.6" step="0.2" min="0.8"></div>
+      </div>
+      <div data-show="style=neon">
+        <div class="row"><label>Kanal yolu</label>
+          <select data-k="neonPath"><option value="auto">Otomatik</option><option value="edge">Kenarı izle (çift neon)</option><option value="center">Çizginin ortası (tek neon)</option></select></div>
+        <div class="row"><label>Kanal genişliği (mm)</label><input type="number" data-k="neonW" value="6.4" step="0.2" min="3"></div>
+        <div class="row"><label>Kanal derinliği (mm)</label><input type="number" data-k="neonD" value="5" step="0.5" min="2"></div>
+        <div class="row"><label>Kenardan içeri (mm)</label><input type="number" data-k="neonInset" value="2.5" step="0.5" min="0.8"></div>
+        <div class="hint">Ön kapağın yüzüne bir oluk açılır; silikon neon şerit bu oluğa bastırılır, kablosu oluk dibindeki delikten gövdeye girer. Kapak opak (gövde renginde) basılır. 6 mm neon için kanal 6,2–6,5 mm.</div>
+      </div>
+      <div data-show="style=halo">
+        <div class="row"><label>Duvardan uzaklık (mm)</label><input type="number" data-k="postL" value="25" step="5" min="8"></div>
+        <div class="row"><label>Ayak sayısı</label>
+          <select data-k="postCount"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></div>
+        <div class="row"><label>Ayak çapı (mm)</label><input type="number" data-k="postD" value="10" step="1" min="6"></div>
+        <div class="row"><label>Vida/çubuk deliği (mm)</label><input type="number" data-k="screwD" value="4" step="0.5" min="2"></div>
+        <div class="hint">Ön yüz kapalı ve opak, arka açık. LED içeriden duvara vurur, harfin çevresinde ışık halesi oluşur. Ayaklardaki deliklere M4 dişli çubuk yapıştırılıp duvara takılır.</div>
+      </div>
+      <div data-show="style=lace">
+        <div class="row"><label>Desen</label>
+          <select data-k="laceType"><option value="lace">Dantel</option><option value="hex">Petek</option><option value="dots">Daire</option><option value="diamond">Elmas</option><option value="stars">Yıldız</option></select></div>
+        <div class="row"><label>Desen aralığı (mm)</label><input type="number" data-k="laceP" value="7" step="0.5" min="3"></div>
+        <div class="row"><label>Delik oranı (%)</label><input type="number" data-k="laceR" value="60" step="5" min="20" max="85"></div>
+        <div class="row"><label>Kenar bandı (mm)</label><input type="number" data-k="laceBorder" value="2.5" step="0.5" min="0.8"></div>
+        <div class="row"><label>Kapağı opak bas</label><input type="checkbox" data-k="laceOpaque" checked></div>
+        <div class="hint">Ön yüz delikli desenle basılır; LED ışığı deliklerden süzülür. Opak kapakla dantel görünümü belirgin olur. Arkasına ince beyaz kâğıt ya da yarı saydam film koyarsanız noktalar yumuşar.</div>
+      </div>
+      <div data-show="style=perf">
+        <div class="row"><label>Delik aralığı (mm)</label><input type="number" data-k="perfP" value="7" step="0.5" min="3"></div>
+        <div class="row"><label>Delik boyu (mm)</label><input type="number" data-k="perfS" value="3.5" step="0.5" min="1.5"></div>
+        <div class="hint">Yan duvarlara baklava biçimli delikler açılır (vazado). Işık yandan da süzülür. Baklava biçimi 45° olduğu için destek gerekmez.</div>
+      </div>
+      <div data-show="style=organic">
+        <div class="row"><label>Şişkinlik (mm)</label><input type="number" data-k="orgB" value="2.5" step="0.5" min="0.5"></div>
+        <div class="hint">Yan duvarlar yastık gibi dışa doğru kavislenir, köşeler yumuşar. Eğim desteksiz basılabilecek kadar yumuşaktır.</div>
+      </div>
+      <div data-show="style=tilt">
+        <div class="row"><label>Geriye eğim (°)</label><input type="number" data-k="tiltA" value="20" step="5" min="5" max="45"></div>
+        <div class="row"><label>Destek yüksekliği (%)</label><input type="number" data-k="ribPct" value="40" step="5" min="15" max="80"></div>
+        <div class="hint">Harf masada geriye yaslanır; stand eğimli yuva ve arkada üçgen destekler içerir. Stand düz basılır.</div>
+      </div>
+      <div data-show="style=curve">
+        <div class="row"><label>Yay yarıçapı (mm)</label><input type="number" data-k="curveR" value="400" step="25" min="80"></div>
+        <div class="row"><label>Yön</label><select data-k="curveDir"><option value="convex">Dışa bombeli</option><option value="concave">İçe (izleyiciyi saran)</option></select></div>
+        <div class="hint">Her harf ayrı lamba olur ve masada yay üzerine dizilir (üstten bakınca kavis). Harfler düz basılır; yay biçimli ortak stand gerekirse parçalara bölünüp kırlangıçla birleşir.</div>
+      </div>
+      <div data-show="style=lightbox|blade">
+        <div class="row"><label>Kutu biçimi</label>
+          <select data-k="lbShape"><option value="rect">Dikdörtgen</option><option value="ellipse">Elips / daire</option><option value="outline">Yazının çevresi</option></select></div>
+        <div class="row"><label>Kenar payı (mm)</label><input type="number" data-k="lbM" value="12" step="1" min="4"></div>
+        <div class="row"><label>Köşe yarıçapı (mm)</label><input type="number" data-k="lbR" value="8" step="1" min="0"></div>
+        <div class="row"><label>Ters (zemin ışıklı)</label><input type="checkbox" data-k="lbInvert"></div>
+        <div class="hint">Ön panel iki renkli basılır (AMS): yazı ışık geçiren renkte, çerçeve opak. İki parça aynı tablada birbirine kaynaşır. Ters seçilirse yazı opak, zemin ışıklı olur.</div>
+        <div data-show="style=blade"><div class="hint"><b>Bayrak tabela:</b> kutu duvara dik takılır, iki yüzü de ışıklıdır (arka yüzdeki yazı arkadan okunacak şekilde aynalanır). Yan tarafta vidalı duvar flanşı ve kablo deliği vardır. "Yazının çevresi" biçimi bayrakta dikdörtgene döner.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 parametreler -->
+  <section data-panel="param" hidden>
+    <h2>Parametreler</h2>
+    <h3>Parçalar ve birleştirme</h3>
+    <div class="row"><label>Yapım şekli</label>
+      <select data-k="splitMode"><option value="one">Tek lamba (harfler bağlı)</option><option value="letters">Her harf ayrı lamba</option></select></div>
+    <div class="row"><label>Ayrık parçaları köprüyle bağla</label><input type="checkbox" data-k="bridge" checked></div>
+    <div class="row"><label>Köprü genişliği (mm)</label><input type="number" data-k="bridgeW" value="6" step="0.5" min="3"></div>
+    <div data-show="splitMode=one">
+      <div class="row"><label>Alt çubuk ekle</label><input type="checkbox" data-k="bar"></div>
+      <div class="row"><label>Çubuk yüksekliği (mm)</label><input type="number" data-k="barH" value="14" step="1" min="4"></div>
+      <div class="row"><label>Taban çizgisinin altına (mm)</label><input type="number" data-k="barDrop" value="4" step="1"></div>
+      <div class="row"><label>Yanlardan taşma (mm)</label><input type="number" data-k="barExt" value="3" step="1"></div>
+    </div>
+    <div class="row"><label>Tablaya sığmayanı böl</label><input type="checkbox" data-k="autoSplit" checked></div>
+    <div class="row" data-show="autoSplit=true"><label>Geçme dili boyu (mm)</label><input type="number" data-k="sleeveL" value="12" step="1" min="6"></div>
+    <div class="hint">Sığmayan parça en az malzemeden geçen yerden dikine kesilir; soldaki parçaya sağdakinin içine giren geçme dili eklenir. Kesim yerini kendiniz seçmek için Araçlar → Elle kesim.</div>
+
+    <h3>Gövde</h3>
+    <div class="row"><label>Toplam derinlik (mm)</label><input type="number" data-k="depth" value="25" step="1" min="6"></div>
+    <div class="row"><label>Duvar kalınlığı (mm)</label><input type="number" data-k="wall" value="1.6" step="0.2" min="0.4"></div>
+    <div class="row"><label>Taban kalınlığı (mm)</label><input type="number" data-k="floor" value="1.6" step="0.2" min="0.4"></div>
+
+    <h3>Kullanım şekli</h3>
+    <div data-show="style=halo|curve|tilt|blade"><div class="hint">Bu stilin kullanım şekli stilin kendisinden gelir.</div></div>
+    <div data-show="style=lit|dual|neon|lace|perf|organic|lightbox">
+      <div class="row"><label>Nasıl duracak?</label>
+        <select data-k="usage"><option value="stand">Masada dik</option><option value="flat">Masada yatık (yüzü yukarı)</option><option value="wall">Duvara asılı</option></select></div>
+    </div>
+    <div data-show="usage=stand" data-show2="style=lit|dual|neon|lace|perf|organic|lightbox|tilt|curve">
+      <div class="row"><label>Alttan düz kes (mm)</label><input type="number" data-k="flatCut" value="3" step="0.5" min="0"></div>
+      <div class="row"><label>Masa standı (ayrı parça)</label><input type="checkbox" data-k="stand" checked></div>
+      <div class="row"><label>Stand kenar payı (mm)</label><input type="number" data-k="standMargin" value="10" step="1" min="4"></div>
+      <div class="row"><label>Stand kalınlığı (mm)</label><input type="number" data-k="standT" value="6" step="1" min="4"></div>
+      <div class="row"><label>Yuva derinliği (mm)</label><input type="number" data-k="slotD" value="3.5" step="0.5" min="1"></div>
+    </div>
+    <div data-show="usage=wall" data-show2="style=lit|dual|neon|lace|perf|organic|lightbox">
+      <div class="row"><label>Askı deliği sayısı</label>
+        <select data-k="keyCount"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></div>
+      <div class="row"><label>Vida başı çapı (mm)</label><input type="number" data-k="headD" value="8" step="0.5" min="4"></div>
+      <div class="row"><label>Vida gövdesi çapı (mm)</label><input type="number" data-k="shaftD" value="4" step="0.5" min="2"></div>
+      <div class="row"><label>Kayma boyu (mm)</label><input type="number" data-k="keyLen" value="7" step="1" min="3"></div>
+      <div class="row"><label>Konum (üstten %)</label><input type="number" data-k="keyY" value="30" step="5" min="0" max="100"></div>
+      <div class="hint">Anahtar deliği: vida başını geniş delikten geçirip lambayı aşağı kaydırın.</div>
+    </div>
+
+    <h3>Kapak</h3>
+    <div data-show="style=halo"><div class="hint">Halo harfte kapak yok; ön yüz gövdeyle tek parça basılır.</div></div>
+    <div data-show="style=lit|dual|neon|lace|perf|organic|tilt|curve|lightbox|blade">
+      <div class="row"><label>Kapak tipi</label>
+        <select data-k="coverType"><option value="lip">Dudaklı üst kapak</option><option value="none">Kapak yok (açık)</option></select></div>
+      <div class="row"><label>Kapak kalınlığı (mm)</label><input type="number" data-k="coverT" value="1.0" step="0.2" min="0.4"></div>
+      <div class="row"><label>Dudak yüksekliği (mm)</label><input type="number" data-k="lipH" value="3" step="0.5" min="1"></div>
+      <div class="row"><label>Dudak kalınlığı (mm)</label><input type="number" data-k="lipT" value="1.2" step="0.2" min="0.4"></div>
+      <div class="row"><label>Geçme boşluğu (mm)</label><input type="number" data-k="clear" value="0.2" step="0.05" min="0"></div>
+      <div class="hint">Kapak yüzü aşağıda basılır; tablaya değen yüz lambanın ön yüzü olur. Beyaz PLA ile 0,8–1,2 mm iyi dağıtır.</div>
+    </div>
+
+    <h3>LED, kablo ve güç</h3>
+    <div class="row"><label>LED şerit genişliği (mm)</label><input type="number" data-k="ledW" value="8" step="1" min="2"></div>
+    <div class="row"><label>Şerit voltajı</label>
+      <select data-k="ledV"><option value="5">5 V (USB)</option><option value="12" selected>12 V</option><option value="24">24 V</option></select></div>
+    <div class="row"><label>Şerit gücü (W/m)</label><input type="number" data-k="ledWm" value="10" step="0.5" min="0.5"></div>
+    <div class="hint">Adaptör voltajı şeridin üzerinde yazan voltajla aynı olmalı: 24 V şerit 12 V adaptörde sönük yanar ya da hiç yanmaz.</div>
+    <div data-show="style=lit|dual|neon|lace|perf|organic|tilt|curve|lightbox">
+      <div class="row"><label>Kablo çıkışı</label>
+        <select data-k="cable"><option value="back">Arkadan (taban)</option><option value="side">Alt duvardan</option><option value="none">Yok</option></select></div>
+      <div class="row"><label>Kablo deliği çapı (mm)</label><input type="number" data-k="holeD" value="6" step="0.5" min="2"></div>
+      <div class="row"><label>Kablo konumu (soldan %)</label><input type="number" data-k="holeX" value="10" step="5" min="0" max="100"></div>
+    </div>
+  </section>
+
+  <!-- 4 doku -->
+  <section data-panel="doku" hidden>
+    <h2>Doku (duvar deseni)</h2>
+    <div data-show="style=perf|organic|halo|blade"><div class="hint">Bu stilde duvar deseni kullanılmaz.</div></div>
+    <div class="row"><label>Desen</label>
+      <select data-k="pattern">
+        <option value="none">Yok (düz)</option><option value="ribs">Dikey çıtalar</option><option value="stripes">Yatay çizgiler</option>
+        <option value="wave">Dalga</option><option value="zigzag">Zikzak</option><option value="diamond">Elmas</option>
+        <option value="lattice">Kafes</option><option value="dots">Noktalar</option><option value="hex">Petek</option>
+        <option value="brick">Tuğla</option><option value="squares">Kareler</option>
+      </select></div>
+    <div data-show="pattern=ribs|stripes|wave|zigzag|diamond|lattice|dots|hex|brick|squares">
+      <div class="row"><label>Desen aralığı (mm)</label><input type="number" data-k="patP" value="6" step="0.5" min="2"></div>
+      <div class="row"><label>Derinlik (mm)</label><input type="number" data-k="patD" value="0.4" step="0.1" min="0.2"></div>
+      <div class="row"><label>Yön</label>
+        <select data-k="patMode"><option value="emboss">Kabartma (dışa)</option><option value="deboss">Oyma (içe)</option></select></div>
+      <div class="row"><label>Üst / alt boş pay (mm)</label><input type="number" data-k="patM" value="1.5" step="0.5" min="0"></div>
+      <div class="hint">Desen gövdenin dış yan yüzeyine işlenir. 0,4 mm derinlikte baskı süresi %20–40 uzar; 0,5 mm'yi aşınca dilimleyici her kabartmayı ayrı basar, süre 2–3 katına çıkar. Oymada duvar derinlik kadar kalınlaşır.</div>
+    </div>
+  </section>
+
+  <!-- 5 araçlar -->
+  <section data-panel="arac" hidden>
+    <h2>Araçlar</h2>
+    <input type="text" data-k="tools" value="{}" hidden>
+    <div class="hint">Soldaki araç çubuğundan bir araç seçip "3D Model" görünümünde harfin üstüne tıklayın. Konumlar harfe göre saklanır; ölçü ya da yazı değişince harfin dışında kalanlar yok sayılır. <span class="kbd">Esc</span> aracı bırakır.</div>
+    <h3>Delik</h3>
+    <div class="row"><label>Delik çapı (mm)</label><input type="number" data-k="toolHoleD" value="5" step="0.5" min="1"></div>
+    <div class="hint">Tabandan (arka yüzden) geçen delik: vida, kablo ya da dübel için.</div>
+    <div class="tlist" id="listHole"></div>
+    <h3>Montaj pimi</h3>
+    <div class="row"><label>Çubuk / pim çapı (mm)</label><input type="number" data-k="pinD" value="6" step="0.5" min="2"></div>
+    <div class="row"><label>Yuva derinliği (mm)</label><input type="number" data-k="pinL" value="12" step="1" min="4"></div>
+    <div class="hint">Harfin içine, arkadan açılan kör delikli bir göbek eklenir. Duvara dikilen dişli çubuk ya da pim buraya yapıştırılır (tabela montajı).</div>
+    <div class="tlist" id="listPin"></div>
+    <h3>Bilyalı bağlantı</h3>
+    <div class="row"><label>Bilya çapı (mm)</label><input type="number" data-k="ballD" value="12" step="1" min="8"></div>
+    <div class="hint">Harfin içine geçmeli bilya yuvası, ayrı parça olarak da duvar pabucu + bilya basılır. Bilya yuvaya çıt diye geçer; harfin açısı sonradan ayarlanabilir.</div>
+    <div class="tlist" id="listBall"></div>
+    <h3>Elle kesim</h3>
+    <div class="hint">Seçtiğiniz yerden dikine kesilir (otomatik kesim yerine). Geçme dili eklenir.</div>
+    <div class="tlist" id="listCut"></div>
+    <div class="btns"><button id="toolsClear">Tüm araç işaretlerini temizle</button></div>
+  </section>
+
+  <!-- 6 katmanlar -->
+  <section data-panel="katman" hidden>
+    <h2>Katmanlar</h2>
+    <label class="layer"><input type="checkbox" id="layBody" checked><span>Gövde</span><span></span><span></span></label>
+    <label class="layer"><input type="checkbox" id="layCover" checked><span>Kapak / ön panel</span><span></span><span></span></label>
+    <label class="layer"><input type="checkbox" id="layStand" checked><span>Stand, ayak, bağlantı parçaları</span><span></span><span></span></label>
+    <label class="layer"><input type="checkbox" id="showLed" checked><span>LED'in sığdığı alan</span><span class="dot" style="background:#1fa971"></span><span></span></label>
+    <label class="layer atolye"><input type="checkbox" id="layMarks" checked><span>Delik ve araç işaretleri</span><span class="dot" style="background:#e0453c"></span><span></span></label>
+    <h3>Baskı parçaları</h3>
+    <table class="parts" id="partsTable"></table>
+  </section>
+
+  <!-- 7 kayıt -->
+  <section data-panel="kayit" hidden>
+    <h2>Kayıtlı ayarlar</h2>
+    <div class="row full"><select id="presetSel"><option value="">— kayıtlı ayar seçin —</option></select></div>
+    <div class="btns" style="grid-template-columns:1fr 1fr">
+      <button id="presetSave">Şimdikini kaydet…</button>
+      <button id="presetDel">Seçileni sil</button>
+    </div>
+    <div class="hint">Müşteri işleri ya da sık kullandığınız ayarlar bu tarayıcıda saklanır (font, yazı, stil ve araç işaretleri dahil).</div>
+    <div class="btns" style="margin-top:14px"><button id="btnReset">Tüm ayarları sıfırla</button></div>
+    <h3>Tasarım bağlantısı</h3>
+    <div class="hint">Bağlantı tasarımın tüm ayarlarını içerir; açan kişi aynı tasarımı görür. SVG ya da resim logo bağlantıya girmez, dosyası ayrıca gönderilmelidir.</div>
+    <div class="btns"><button class="codeCopy"><svg class="i" style="vertical-align:-4px;margin-right:6px"><use href="#i-link"/></svg>Bu tasarımın bağlantısını kopyala</button></div>
+    <div class="atolye">
+      <h3>Müşteri tasarımını aç</h3>
+      <div class="hint">Mikro Harf Stüdyosu'ndan gelen WhatsApp mesajını (ya da içindeki bağlantıyı) buraya yapıştırın.</div>
+      <div class="row full"><textarea id="codeIn" spellcheck="false" placeholder="https://mikro3datolye.com.tr/harf-studyosu#t=…"></textarea></div>
+      <div class="btns"><button class="primary" id="codeLoad">Tasarımı yükle</button></div>
+    </div>
+  </section>
+
+  <section data-panel="siparis" class="musteri" hidden>
+    <h2>Sipariş</h2>
+    <div class="hint" style="margin-bottom:10px">Tasarımınız hazırsa ışık ve gövde rengini seçip WhatsApp'tan bize gönderin. Fiyatı ve teslim süresini size oradan yazarız; bu adımda ödeme alınmaz.</div>
+    <table class="otab" id="orderSum"></table>
+    <div class="row"><label>Işık rengi</label><select id="oLight">
+      <option value="#fff7e8">Gün ışığı</option><option value="#ffd08a">Sıcak beyaz</option><option value="#eef4ff">Soğuk beyaz</option>
+      <option value="#ff3b3b">Kırmızı</option><option value="#ff4fb0">Pembe</option><option value="#9b5cff">Mor</option><option value="#3d7bff">Mavi</option>
+      <option value="#2fd36b">Yeşil</option><option value="#ffb02e">Turuncu</option><option value="rgb">Renk değiştiren (RGB, kumandalı)</option></select></div>
+    <div class="row"><label>Gövde rengi</label><select id="oBody">
+      <option value="#f2f2f2">Beyaz</option><option value="#2a2a2e">Siyah</option><option value="#8d939c">Gri</option><option value="#efe5cf">Krem</option>
+      <option value="#c8a24a">Altın sarısı</option><option value="#b8342c">Kırmızı</option><option value="#253260">Lacivert</option><option value="diger">Başka (notta yazın)</option></select></div>
+    <div class="row"><label>Adet</label><input type="number" id="oQty" value="1" min="1" step="1"></div>
+    <div class="row full"><textarea id="oNote" placeholder="Not (isteğe bağlı): istediğiniz tarih, hediye paketi, başka bir renk…"></textarea></div>
+    <div class="btns">
+      <button class="wa" id="orderSend"><svg class="i" style="vertical-align:-4px;margin-right:6px"><use href="#i-wa"/></svg>WhatsApp'tan sipariş ver</button>
+      <button class="codeCopy"><svg class="i" style="vertical-align:-4px;margin-right:6px"><use href="#i-link"/></svg>Tasarım bağlantısını kopyala</button>
+    </div>
+    <div class="hint" id="orderHint"></div>
+  </section>
+
+  <!-- 8 dışa aktar -->
+  <section data-panel="disa" hidden>
+    <h2>Yazıcı ve dışa aktarma</h2>
+    <div class="row"><label>Yazıcı</label>
+      <select data-k="printer"><option value="a2l">Bambu Lab A2L (330×320)</option><option value="ender">Creality Ender-3 V3 (220×220)</option><option value="custom">Özel ölçü</option></select></div>
+    <div class="row"><label>Tabla X (mm)</label><input type="number" data-k="bedX" value="330" step="1"></div>
+    <div class="row"><label>Tabla Y (mm)</label><input type="number" data-k="bedY" value="320" step="1"></div>
+    <div class="row"><label>Gövde AMS slotu</label><input type="number" data-k="slotBody" value="1" min="1" max="4" step="1"></div>
+    <div class="row"><label>Işık geçiren AMS slotu</label><input type="number" data-k="slotCover" value="2" min="1" max="4" step="1"></div>
+    <div class="row"><label>Renkleri ayrı tablalara koy</label><input type="checkbox" data-k="plateSep" checked></div>
+    <div class="hint">Açıkken gövdeler ve kapaklar ayrı tablalara dizilir; baskı sırasında filament değişimi olmaz. İki renkli ön paneller (kutu ve bayrak tabela) yine tek parça kalır.</div>
+    <div class="btns" style="margin-top:12px">
+      <button class="primary" id="exp3mfB">3MF indir (tüm parçalar, Bambu)</button>
+      <div class="btns" style="grid-template-columns:1fr 1fr">
+        <button id="expBody">Gövde STL</button>
+        <button id="expCover">Kapak STL</button>
+        <button id="expStand">Stand STL</button>
+        <button id="expExtra">Bağlantı parçaları STL</button>
+      </div>
+      <button id="expTemplate">Duvar delme şablonu (SVG, 1:1)</button>
+    </div>
+  </section>
+
+  <!-- 9 rehber -->
+  <section data-panel="rehber" hidden>
+    <h2>Rehberler</h2>
+    <div id="guides"></div>
+  </section>
+</aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import * as opentype from 'opentype';
+import Module from 'manifold';
+
+// ---------------------------------------------------------------- durum
+const $ = (id) => document.getElementById(id);
+const STORE = 'harf-studyosu-ayar-v1';
+const MUSTERI = document.documentElement.dataset.surum === 'musteri';
+const WA_NO = '905346668102';
+const GF = 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/';
+const HAZIR_FONTLAR = [
+  ['Pacifico (el yazısı, bitişik)', 'pacifico/Pacifico-Regular.ttf'],
+  ['Lobster (bitişik)', 'lobster/Lobster-Regular.ttf'],
+  ['Kaushan Script (fırça)', 'kaushanscript/KaushanScript-Regular.ttf'],
+  ['Leckerli One', 'leckerlione/LeckerliOne-Regular.ttf'],
+  ['Poppins Bold', 'poppins/Poppins-Bold.ttf'],
+  ['Poppins Black', 'poppins/Poppins-Black.ttf'],
+  ['Righteous', 'righteous/Righteous-Regular.ttf'],
+  ['Titan One', 'titanone/TitanOne-Regular.ttf'],
+  ['Bungee', 'bungee/Bungee-Regular.ttf'],
+  ['Anton', 'anton/Anton-Regular.ttf'],
+];
+const fontCache = new Map();      // anahtar -> opentype.Font
+const localFonts = new Map();     // anahtar -> FontData (queryLocalFonts)
+let mode = 'text';
+let svgText = null;
+let currentFont = null;
+let result = null;                // son hesaplanan geometri
+let view = 'asm';
+
+const defaults = {};
+document.querySelectorAll('[data-k]').forEach((el) => {
+  defaults[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
+});
+
+function readParams() {
+  const p = {};
+  document.querySelectorAll('[data-k]').forEach((el) => {
+    const k = el.dataset.k;
+    if (el.type === 'checkbox') p[k] = el.checked;
+    else if (el.type === 'number') p[k] = parseFloat(el.value);
+    else p[k] = el.value;
+  });
+  return p;
+}
+function saveParams() {
+  const p = readParams();
+  p._font = $('fontSel').value; p._mode = mode;
+  try { localStorage.setItem(STORE, JSON.stringify(p)); } catch {}
+}
+function loadParams() {
+  let p; try { p = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch {}
+  if (!p) return null;
+  document.querySelectorAll('[data-k]').forEach((el) => {
+    const k = el.dataset.k; if (!(k in p)) return;
+    if (el.type === 'checkbox') el.checked = !!p[k]; else el.value = p[k];
+  });
+  return p;
+}
+
+// ---------------------------------------------------------------- fontlar
+function fillFontSelect(selected) {
+  const sel = $('fontSel');
+  sel.innerHTML = '';
+  const g1 = document.createElement('optgroup'); g1.label = 'Hazır fontlar';
+  for (const [ad, yol] of HAZIR_FONTLAR) g1.append(new Option(ad, 'gf:' + yol));
+  sel.append(g1);
+  const yuklenen = [...fontCache.keys()].filter((k) => k.startsWith('file:'));
+  if (yuklenen.length) {
+    const g = document.createElement('optgroup'); g.label = 'Yüklenen dosyalar';
+    for (const k of yuklenen) g.append(new Option(k.slice(5), k));
+    sel.append(g);
+  }
+  if (localFonts.size) {
+    const g = document.createElement('optgroup'); g.label = 'Bilgisayardaki fontlar';
+    for (const [k, fd] of localFonts) g.append(new Option(fd.fullName, k));
+    sel.append(g);
+  }
+  if (selected && [...sel.options].some((o) => o.value === selected)) sel.value = selected;
+}
+
+async function getFont(key) {
+  if (fontCache.has(key)) return fontCache.get(key);
+  let buf;
+  if (key.startsWith('gf:')) {
+    const r = await fetch(GF + key.slice(3));
+    if (!r.ok) throw new Error('Font indirilemedi (' + r.status + ')');
+    buf = await r.arrayBuffer();
+  } else if (key.startsWith('local:')) {
+    const fd = localFonts.get(key);
+    if (!fd) throw new Error('Bu bilgisayar fontu listede yok; "Bilgisayar fontları" düğmesine yeniden basın.');
+    buf = await (await fd.blob()).arrayBuffer();
+  } else {
+    throw new Error('Font bulunamadı; dosyayı yeniden yükleyin.');
+  }
+  let font;
+  try { font = opentype.parse(buf); }
+  catch (e) { throw new Error('Bu font okunamadı (TTC/WOFF2 desteklenmiyor): ' + e.message); }
+  fontCache.set(key, font);
+  return font;
+}
+
+$('btnLocalFonts').onclick = async () => {
+  if (!('queryLocalFonts' in window)) { alert('Bu tarayıcı kurulu fontlara erişemiyor. Chrome veya Edge kullanın ya da "Font dosyası…" ile yükleyin.'); return; }
+  try {
+    const list = await window.queryLocalFonts();
+    localFonts.clear();
+    for (const fd of list) localFonts.set('local:' + fd.postscriptName, fd);
+    fillFontSelect($('fontSel').value);
+    $('fontSel').focus();
+  } catch (e) { alert('Font listesine izin verilmedi: ' + e.message); }
+};
+$('btnFontFile').onclick = () => $('fontFile').click();
+$('fontFile').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  try {
+    const font = opentype.parse(await f.arrayBuffer());
+    const key = 'file:' + f.name;
+    fontCache.set(key, font);
+    fillFontSelect(key);
+    $('fontSel').value = key;
+    schedule();
+  } catch (e) { alert('Font okunamadı: ' + e.message); }
+};
+$('fontSel').onchange = () => schedule();
+
+// ---------------------------------------------------------------- SVG
+$('btnSvg').onclick = () => $('svgFile').click();
+$('svgFile').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  svgText = await f.text();
+  $('svgName').textContent = f.name;
+  setMode('svg');
+};
+function setMode(m) {
+  mode = m;
+  $('tabText').classList.toggle('on', m === 'text');
+  $('tabSvg').classList.toggle('on', m === 'svg');
+  $('tabImg').classList.toggle('on', m === 'img');
+  $('paneText').hidden = m !== 'text';
+  $('paneSvg').hidden = m !== 'svg';
+  $('paneImg').hidden = m !== 'img';
+  schedule();
+}
+$('tabText').onclick = () => setMode('text');
+$('tabSvg').onclick = () => setMode('svg');
+$('tabImg').onclick = () => setMode('img');
+
+// ---------------------------------------------------------------- resim -> vektör (Creator yerine)
+let imgSrc = null;
+$('btnImg').onclick = () => $('imgFile').click();
+$('imgFile').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  const bmp = await createImageBitmap(f);
+  const s = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
+  const w = Math.max(8, Math.round(bmp.width * s)), h = Math.max(8, Math.round(bmp.height * s));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(bmp, 0, 0, w, h);
+  imgSrc = { w, h, data: ctx.getImageData(0, 0, w, h).data, name: f.name };
+  $('imgName').textContent = `${f.name} (${w}×${h} px)`;
+  setMode('img');
+};
+// eşikle ikiye ayır, kare yürütme (marching squares) ile sınırları çıkar, sadeleştir
+function traceImage(src, thr, inv, smooth) {
+  const { w, h, data } = src, W = w + 2, H = h + 2;
+  const g = new Uint8Array(W * H);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = (y * w + x) * 4, L = 0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2];
+    g[(y + 1) * W + x + 1] = (L < thr) !== !!inv ? 1 : 0;
+  }
+  const cv = $('imgPrev'); cv.width = w; cv.height = h; cv.style.display = 'block';
+  const ctx = cv.getContext('2d'), im = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = g[(y + 1) * W + x + 1] ? 30 : 255, k = (y * w + x) * 4; im.data[k] = im.data[k + 1] = v; im.data[k + 2] = g[(y + 1) * W + x + 1] ? 60 : 255; im.data[k + 3] = 255; }
+  ctx.putImageData(im, 0, 0);
+  const adj = new Map();
+  const K = (X, Y) => X * 1048576 + Y;
+  const link = (a, b) => { (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); };
+  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
+    const tl = g[y * W + x], tr = g[y * W + x + 1], br = g[(y + 1) * W + x + 1], bl = g[(y + 1) * W + x];
+    const c = tl * 8 + tr * 4 + br * 2 + bl;
+    if (c === 0 || c === 15) continue;
+    const T = K(2 * x + 1, 2 * y), R = K(2 * x + 2, 2 * y + 1), B = K(2 * x + 1, 2 * y + 2), L = K(2 * x, 2 * y + 1);
+    switch (c) {
+      case 1: case 14: link(L, B); break;
+      case 2: case 13: link(B, R); break;
+      case 3: case 12: link(L, R); break;
+      case 4: case 11: link(T, R); break;
+      case 6: case 9: link(T, B); break;
+      case 7: case 8: link(L, T); break;
+      case 5: link(L, T); link(B, R); break;
+      case 10: link(T, R); link(L, B); break;
+    }
+  }
+  const seen = new Set(), loops = [];
+  for (const start of adj.keys()) {
+    if (seen.has(start)) continue;
+    const loop = []; let prev = -1, cur = start;
+    while (cur !== undefined && !seen.has(cur)) {
+      seen.add(cur); loop.push([Math.floor(cur / 1048576) / 2 - 1, -((cur % 1048576) / 2 - 1)]);
+      const nb = adj.get(cur); const nx = nb[0] !== prev ? nb[0] : nb[1];
+      prev = cur; cur = nx;
+    }
+    if (loop.length > 3) loops.push(loop);
+  }
+  const chaikin = (P) => { const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; o.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]); } return o; };
+  const rdp = (P, tol) => {
+    if (P.length < 4) return P;
+    const keep = new Uint8Array(P.length); keep[0] = keep[P.length - 1] = 1;
+    const st = [[0, P.length - 1]];
+    while (st.length) {
+      const [a, b] = st.pop(); let md = -1, mi = -1;
+      const [ax, ay] = P[a], [bx, by] = P[b], dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1e-9;
+      for (let i = a + 1; i < b; i++) { const d = Math.abs((P[i][0] - ax) * dy - (P[i][1] - ay) * dx) / l; if (d > md) { md = d; mi = i; } }
+      if (md > tol) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+    }
+    return P.filter((_, i) => keep[i]);
+  };
+  const out = [];
+  for (let P of loops) {
+    let A = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; A += a[0] * b[1] - b[0] * a[1]; }
+    if (Math.abs(A) / 2 < 6) continue;                      // kırıntı
+    if (smooth > 0) P = chaikin(chaikin(P));
+    const half = Math.floor(P.length / 2);
+    const s1 = rdp(P.slice(0, half + 1), Math.max(0.25, smooth)), s2 = rdp(P.slice(half).concat([P[0]]), Math.max(0.25, smooth));
+    const Q = s1.slice(0, -1).concat(s2.slice(0, -1));
+    if (Q.length > 2) out.push(Q);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- 2B yardımcılar
+function pathToContours(commands, segLen) {
+  const out = []; let cur = null; let x = 0, y = 0;
+  const segs = (len) => Math.max(1, Math.min(48, Math.ceil(len / segLen)));
+  const push = (px, py) => {
+    const P = [px, -py];                       // font y aşağı -> yukarı
+    const l = cur[cur.length - 1];
+    if (!l || Math.abs(l[0] - P[0]) > 1e-7 || Math.abs(l[1] - P[1]) > 1e-7) cur.push(P);
+  };
+  const close = () => {
+    if (cur && cur.length > 2) {
+      const a = cur[0], b = cur[cur.length - 1];
+      if (Math.abs(a[0] - b[0]) < 1e-7 && Math.abs(a[1] - b[1]) < 1e-7) cur.pop();
+      if (cur.length > 2) out.push(cur);
+    }
+    cur = null;
+  };
+  for (const c of commands) {
+    if (c.type === 'M') { close(); cur = []; x = c.x; y = c.y; push(x, y); continue; }
+    if (!cur) { cur = []; push(x, y); }
+    if (c.type === 'L') { push(c.x, c.y); x = c.x; y = c.y; }
+    else if (c.type === 'Q') {
+      const n = segs(Math.hypot(c.x1 - x, c.y1 - y) + Math.hypot(c.x - c.x1, c.y - c.y1));
+      for (let i = 1; i <= n; i++) {
+        const t = i / n, u = 1 - t;
+        push(u * u * x + 2 * u * t * c.x1 + t * t * c.x, u * u * y + 2 * u * t * c.y1 + t * t * c.y);
+      }
+      x = c.x; y = c.y;
+    } else if (c.type === 'C') {
+      const n = segs(Math.hypot(c.x1 - x, c.y1 - y) + Math.hypot(c.x2 - c.x1, c.y2 - c.y1) + Math.hypot(c.x - c.x2, c.y - c.y2));
+      for (let i = 1; i <= n; i++) {
+        const t = i / n, u = 1 - t;
+        push(u * u * u * x + 3 * u * u * t * c.x1 + 3 * u * t * t * c.x2 + t * t * t * c.x,
+             u * u * u * y + 3 * u * u * t * c.y1 + 3 * u * t * t * c.y2 + t * t * t * c.y);
+      }
+      x = c.x; y = c.y;
+    } else if (c.type === 'Z') close();
+  }
+  close();
+  return out;
+}
+
+function contoursBounds(list) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const cs of list) for (const c of cs) for (const [x, y] of c) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  return { x0, y0, x1, y1 };
+}
+
+function layoutText(font, text, fontSize, spacingMm, lineGap, segLen) {
+  const lines = text.split('\n');
+  const lh = lineGap * (font.ascender - font.descender) / font.unitsPerEm * fontSize;
+  const opts = { kerning: true, letterSpacing: spacingMm / fontSize };
+  const glyphContours = [], glyphChars = [];
+  const missing = new Set();
+  let lastBase = 0;
+  lines.forEach((line, i) => {
+    if (!line.trim()) return;
+    const yDown = i * lh;
+    lastBase = -yDown;
+    const w = font.getAdvanceWidth(line, fontSize, opts) - spacingMm;
+    const glyphs = font.stringToGlyphs(line);
+    glyphs.forEach((g, gi) => { if (g.index === 0 && line[gi] && line[gi].trim()) missing.add(line[gi]); });
+    const paths = font.getPaths(line, -w / 2, yDown, fontSize, opts);
+    paths.forEach((p, k) => {
+      const cs = pathToContours(p.commands, segLen);
+      if (!cs.length) return;
+      glyphContours.push(cs);
+      const g = glyphs[k];
+      glyphChars.push(g && g.unicode ? String.fromCodePoint(g.unicode) : (line.replace(/\s/g, '')[glyphChars.length] || '?'));
+    });
+  });
+  return { glyphContours, glyphChars, baseY: lastBase, missing };
+}
+
+// ---------------------------------------------------------------- manifold
+let M = null;   // wasm modülü
+let stage = '';  // hata ayıklama: derlemenin hangi aşamada olduğu
+async function initManifold() {
+  const wasm = await Module();
+  wasm.setup();
+  M = wasm;
+}
+
+const Q_ROUND = { minAngle: 8, minEdgeLength: 0.3 };
+
+function meshToArrays(man) {
+  const mesh = man.getMesh();
+  const np = mesh.numProp, n = mesh.vertProperties.length / np;
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    pos[i * 3] = mesh.vertProperties[i * np];
+    pos[i * 3 + 1] = mesh.vertProperties[i * np + 1];
+    pos[i * 3 + 2] = mesh.vertProperties[i * np + 2];
+  }
+  return { pos, idx: new Uint32Array(mesh.triVerts) };
+}
+
+function nearestPointOnPolys(polys, px, py) {
+  let best = null, bd = Infinity;
+  for (const poly of polys) {
+    for (let i = 0; i < poly.length; i++) {
+      const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+      const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1e-12;
+      let t = ((px - ax) * dx + (py - ay) * dy) / L; t = Math.max(0, Math.min(1, t));
+      const qx = ax + t * dx, qy = ay + t * dy, d = (qx - px) ** 2 + (qy - py) ** 2;
+      if (d < bd) { bd = d; best = [qx, qy]; }
+    }
+  }
+  return best;
+}
+
+function perimeter(polys) {
+  let s = 0;
+  for (const poly of polys) for (let i = 0; i < poly.length; i++) {
+    const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+    s += Math.hypot(bx - ax, by - ay);
+  }
+  return s;
+}
+
+// Ayrık parçaları en kısa köprülerle bağla (Prim minimum yayılan ağaç)
+function connectParts(S, bw, gc) {
+  const { CrossSection } = M;
+  const comps = S.decompose(); comps.forEach(gc);
+  const n = comps.length;
+  if (n < 2) return S;
+  const pts = comps.map((c) => {
+    const all = [];
+    for (const poly of c.toPolygons()) for (const v of poly) all.push(v);
+    const step = Math.ceil(all.length / 800);
+    return step > 1 ? all.filter((_, i) => i % step === 0) : all;
+  });
+  const pair = (i, j) => {
+    let bd = Infinity, A = null, B = null;
+    for (const a of pts[i]) for (const b of pts[j]) {
+      const d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+      if (d < bd) { bd = d; A = a; B = b; }
+    }
+    return { d: bd, A, B };
+  };
+  const cache = new Map();
+  const get = (i, j) => { const k = i + ',' + j; if (!cache.has(k)) cache.set(k, pair(i, j)); return cache.get(k); };
+  // en büyük parçadan başla
+  let start = 0; let maxA = -1;
+  comps.forEach((c, i) => { const a = c.area(); if (a > maxA) { maxA = a; start = i; } });
+  const inTree = new Set([start]);
+  const bridges = [];
+  while (inTree.size < n) {
+    let best = null;
+    for (const i of inTree) for (let j = 0; j < n; j++) {
+      if (inTree.has(j)) continue;
+      const r = get(i, j);
+      if (!best || r.d < best.d) best = { ...r, j };
+    }
+    inTree.add(best.j);
+    const [ax, ay] = best.A, [bx, by] = best.B;
+    const L = Math.hypot(bx - ax, by - ay) || 1e-6, dx = (bx - ax) / L, dy = (by - ay) / L, e = bw * 0.6;
+    const c1 = gc(CrossSection.circle(bw / 2, 24).translate([ax - dx * e, ay - dy * e]));
+    const c2 = gc(CrossSection.circle(bw / 2, 24).translate([bx + dx * e, by + dy * e]));
+    bridges.push(gc(CrossSection.hull([c1, c2])));
+  }
+  return gc(S.add(gc(CrossSection.union(bridges))));
+}
+
+async function buildShape(p, gc) {
+  const { CrossSection } = M;
+  const msgs = [];
+  let S, baseY = null, glyphS = null, glyphChars = null;
+
+  if (mode === 'text') {
+    const key = $('fontSel').value;
+    stage = 'font';
+    const font = await getFont(key);
+    stage = 'yazı';
+    currentFont = font;
+    const text = (p.text || '').replace(/\r/g, '');
+    if (!text.trim()) throw new Error('Yazı boş.');
+    // 1. geçiş: ölçek bul
+    const F0 = 100;
+    const pass1 = layoutText(font, text, F0, 0, p.lineGap, 2);
+    const b0 = contoursBounds(pass1.glyphContours);
+    if (!isFinite(b0.y0)) throw new Error('Bu yazı için fontta çizilebilir harf yok.');
+    const fs = F0 * p.height / (b0.y1 - b0.y0);
+    // 2. geçiş: gerçek ölçü
+    const L = layoutText(font, text, fs, p.spacing, p.lineGap, 0.35);
+    if (L.missing.size) msgs.push(['warn', 'Bu fontta olmayan karakterler: ' + [...L.missing].join(' ')]);
+    const parts = L.glyphContours.map((cs) => gc(CrossSection.nonZero(cs)));
+    S = gc(CrossSection.union(parts));
+    baseY = L.baseY;
+    glyphS = parts; glyphChars = L.glyphChars;
+  } else if (mode === 'img') {
+    if (!imgSrc) throw new Error('Önce bir resim (PNG / JPG) seçin.');
+    const contours = traceImage(imgSrc, p.imgThr, p.imgInv, Math.max(0, p.imgSmooth));
+    if (!contours.length) throw new Error('Resimde şekil bulunamadı: eşiği değiştirin ya da "Tersine çevir"i deneyin.');
+    let U = gc(CrossSection.evenOdd(contours));
+    if (U.isEmpty()) throw new Error('Resimden şekil çıkmadı.');
+    const b = U.bounds();
+    U = gc(U.scale(p.height / (b.max[1] - b.min[1])));
+    S = U; baseY = U.bounds().min[1];
+    msgs.push(['info', `Resimden ${contours.length} kontur çıkarıldı. Kenarlar tırtıklıysa "Yumuşatma"yı, kopuk ince çizgiler varsa "Kalınlaştır"ı artırın.`]);
+  } else {
+    if (!svgText) throw new Error('Önce bir SVG dosyası seçin.');
+    const data = new SVGLoader().parse(svgText);
+    const parts = [];
+    let skipped = 0;
+    for (const path of data.paths) {
+      const st = path.userData && path.userData.style || {};
+      if (st.fill === 'none' || st.fill === 'transparent') { skipped++; continue; }
+      const contours = [];
+      for (const sp of path.subPaths) {
+        const pts = sp.getPoints(24);
+        const c = [];
+        for (const v of pts) {
+          const P = [v.x, -v.y];
+          const l = c[c.length - 1];
+          if (!l || Math.abs(l[0] - P[0]) > 1e-7 || Math.abs(l[1] - P[1]) > 1e-7) c.push(P);
+        }
+        if (c.length > 2) contours.push(c);
+      }
+      if (!contours.length) continue;
+      parts.push(gc(st.fillRule === 'evenodd' ? CrossSection.evenOdd(contours) : CrossSection.nonZero(contours)));
+    }
+    if (skipped) msgs.push(['warn', skipped + ' adet sadece çizgi (stroke) olan yol atlandı.']);
+    if (!parts.length) throw new Error('SVG içinde dolgulu şekil bulunamadı.');
+    let U = gc(CrossSection.union(parts));
+    const b = U.bounds();
+    const s = p.height / (b.max[1] - b.min[1]);
+    U = gc(U.scale(s));
+    S = U;
+    baseY = U.bounds().min[1];
+  }
+
+  if (p.thicken > 0) S = gc(S.offset(p.thicken, 'Round', 2, Q_ROUND));
+
+  if (p.cornerR > 0) {
+    const r = p.cornerR, a0 = S.area();
+    S = gc(gc(S.offset(r, 'Round', 2, Q_ROUND)).offset(-r, 'Round', 2, Q_ROUND));     // iç köşeler
+    S = gc(gc(S.offset(-r, 'Round', 2, Q_ROUND)).offset(r, 'Round', 2, Q_ROUND));     // dış köşeler, ince çizgiler
+    if (S.isEmpty()) throw new Error('Köşe yuvarlatma şekli tamamen siliyor; yarıçapı küçültün.');
+    if (S.area() < a0 * 0.97) msgs.push(['warn', `Köşe yuvarlatma şeklin %${((1 - S.area() / a0) * 100).toFixed(0)}'ini sildi (yarıçapın iki katından ince yerler gider). Yarıçapı küçültün ya da önce kalınlaştırın.`]);
+  }
+
+  if (p.minFeat > 0) {
+    const h = p.minFeat / 2, a0 = S.area();
+    S = gc(gc(S.offset(-h, 'Round', 2, Q_ROUND)).offset(h, 'Round', 2, Q_ROUND));
+    if (S.isEmpty()) throw new Error('İnce detay temizliği şekli tamamen siliyor; değeri küçültün ya da kalınlaştırın.');
+    const loss = 1 - S.area() / a0;
+    if (loss > 0.003) msgs.push([loss > 0.05 ? 'warn' : 'info', `İnce detay temizliği şeklin %${(loss * 100).toFixed(1)}'ini sildi (${p.minFeat} mm'den ince yerler).`]);
+  }
+
+  const one = p.splitMode !== 'letters';
+  if (p.bar && one) {
+    const b = S.bounds();
+    const y0 = baseY - p.barDrop;
+    const w = (b.max[0] - b.min[0]) + 2 * p.barExt;
+    const r = Math.min(p.barH / 2 - 0.01, 3);
+    let bar = gc(CrossSection.square([w, p.barH]).translate([b.min[0] - p.barExt, y0]));
+    if (r > 0.2) bar = gc(gc(bar.offset(-r, 'Miter')).offset(r, 'Round', 2, Q_ROUND));
+    S = gc(S.add(bar));
+  }
+
+  if (p.bridge && one) S = connectParts(S, Math.max(3, p.bridgeW), gc);
+
+  if (Math.abs(p.arcDeg) >= 1) {
+    const bend = arcBender(S.bounds(), p.arcDeg);
+    S = gc(bendCS(S, bend));
+    if (glyphS) glyphS = glyphS.map((g) => gc(bendCS(g, bend)));
+  }
+
+  S = gc(S.simplify(0.01));
+  if (S.isEmpty()) throw new Error('Şekil boş çıktı.');
+  // ortala
+  const b = S.bounds();
+  const cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
+  S = gc(S.translate([-cx, -cy]));
+  if (glyphS) glyphS = glyphS.map((g) => gc(g.translate([-cx, -cy])));
+  const groups = one ? [{ S, label: '' }] : groupLetters(S, glyphS, glyphChars, p, gc);
+  return { S, groups, msgs };
+}
+
+// Yazıyı yaya diz: x boyunca açı, y boyunca yarıçap (artı: kemer, eksi: gülümseme)
+function arcBender(bb, deg) {
+  const x0 = bb.min[0], x1 = bb.max[0], y0 = bb.min[1], y1 = bb.max[1], cx = (x0 + x1) / 2;
+  const th = Math.abs(deg) * Math.PI / 180, R = (x1 - x0) / th;
+  if (deg > 0) return ([x, y]) => { const t = (x - cx) / R, r = R + (y - y0); return [cx + r * Math.sin(t), y0 - R + r * Math.cos(t)]; };
+  return ([x, y]) => { const t = (x - cx) / R, r = R + (y1 - y); return [cx + r * Math.sin(t), y1 + R - r * Math.cos(t)]; };
+}
+function bendCS(cs, fn) {
+  const polys = cs.toPolygons().map((poly) => {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.2));
+      for (let k = 0; k < n; k++) out.push(fn([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]));
+    }
+    return out;
+  });
+  return M.CrossSection.nonZero(polys);
+}
+
+// "Her harf ayrı lamba": şeklin bağımsız parçalarını harflere göre grupla
+function groupLetters(S, glyphS, chars, p, gc) {
+  const { CrossSection } = M;
+  const comps = S.decompose(); comps.forEach(gc);
+  const n = comps.length;
+  const par = [...Array(n).keys()];
+  const find = (i) => (par[i] === i ? i : (par[i] = find(par[i])));
+  const uni = (a, c) => { par[find(a)] = find(c); };
+  const owners = comps.map(() => []);
+  const overlap = (A, B) => !(A.max[0] < B.min[0] || A.min[0] > B.max[0] || A.max[1] < B.min[1] || A.min[1] > B.max[1]);
+  if (glyphS) {
+    const byGlyph = new Map();
+    comps.forEach((c, j) => {
+      const cb = c.bounds(), ca = c.area();
+      glyphS.forEach((g, i) => {
+        if (!overlap(cb, g.bounds())) return;
+        const a = gc(c.intersect(g)).area();
+        if (a > 0.02 * Math.min(ca, g.area())) {
+          owners[j].push(i);
+          if (!byGlyph.has(i)) byGlyph.set(i, []);
+          byGlyph.get(i).push(j);
+        }
+      });
+    });
+    for (const js of byGlyph.values()) for (const j of js) uni(js[0], j);
+  } else {
+    const areas = comps.map((c) => c.area()), maxA = Math.max(...areas);
+    const ctr = comps.map((c) => { const bb = c.bounds(); return [(bb.min[0] + bb.max[0]) / 2, (bb.min[1] + bb.max[1]) / 2]; });
+    comps.forEach((c, j) => {
+      if (areas[j] >= 0.04 * maxA) return;
+      let best = -1, bd = Infinity;
+      comps.forEach((d, k) => { if (areas[k] < 0.04 * maxA) return; const dd = Math.hypot(ctr[k][0] - ctr[j][0], ctr[k][1] - ctr[j][1]); if (dd < bd) { bd = dd; best = k; } });
+      if (best >= 0) uni(j, best);
+    });
+  }
+  const roots = new Map();
+  comps.forEach((c, j) => { const r = find(j); if (!roots.has(r)) roots.set(r, []); roots.get(r).push(j); });
+  let groups = [...roots.values()].map((js) => {
+    let G = js.length > 1 ? gc(CrossSection.union(js.map((j) => comps[j]))) : comps[js[0]];
+    if (js.length > 1 && p.bridge) G = connectParts(G, Math.max(3, p.bridgeW), gc);
+    const gl = [...new Set(js.flatMap((j) => owners[j]))].sort((a, c) => a - c);
+    return { S: G, label: glyphS ? gl.map((i) => chars[i] || '?').join('') : '', x: G.bounds().min[0] };
+  });
+  groups.sort((a, c) => a.x - c.x);
+  const seen = new Map();
+  groups.forEach((g, k) => {
+    if (!g.label) g.label = 'P' + (k + 1);
+    const c = (seen.get(g.label) || 0) + 1; seen.set(g.label, c);
+    if (c > 1) g.label += c;
+  });
+  return groups;
+}
+
+function signedArea(poly) {
+  let a = 0;
+  for (let i = 0; i < poly.length; i++) { const [x0, y0] = poly[i], [x1, y1] = poly[(i + 1) % poly.length]; a += x0 * y1 - x1 * y0; }
+  return a / 2;
+}
+function centroidX(polys) {
+  let A = 0, cx = 0;
+  for (const poly of polys) for (let i = 0; i < poly.length; i++) {
+    const [x0, y0] = poly[i], [x1, y1] = poly[(i + 1) % poly.length], c = x0 * y1 - x1 * y0;
+    A += c; cx += (x0 + x1) * c;
+  }
+  return cx / (3 * A);
+}
+
+// Desen maskeleri: u = çevre boyunca, v = yükseklik boyunca (desen aralığı birimiyle)
+const frac = (x) => x - Math.floor(x);
+const PATTERNS = {
+  ribs: (u, v) => frac(u) < 0.45,
+  stripes: (u, v) => frac(v) < 0.45,
+  wave: (u, v) => frac(v + 0.35 * Math.sin(Math.PI * u)) < 0.42,
+  zigzag: (u, v) => frac(v + 1.2 * Math.abs(frac(u * 0.5) - 0.5)) < 0.42,
+  diamond: (u, v) => Math.abs(frac(u) - 0.5) + Math.abs(frac(v) - 0.5) < 0.33,
+  lattice: (u, v) => { const a = frac(u + v), b = frac(u - v); return Math.min(a, 1 - a) < 0.13 || Math.min(b, 1 - b) < 0.13; },
+  dots: (u, v) => { const row = Math.floor(v); const du = frac(u + (row & 1) * 0.5) - 0.5, dv = frac(v) - 0.5; return du * du + dv * dv < 0.09; },
+  hex: (u, v) => {
+    const s3 = Math.sqrt(3) / 2, j = v / s3, i = u - 0.5 * j, i0 = Math.floor(i), j0 = Math.floor(j);
+    let best = 1e9;
+    for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const cj = j0 + dj, cx = i0 + di + 0.5 * cj, cy = cj * s3, dx = u - cx, dy = v - cy;
+      const h = Math.max(Math.abs(dx), Math.abs(0.5 * dx + s3 * dy), Math.abs(-0.5 * dx + s3 * dy));
+      if (h < best) best = h;
+    }
+    return best > 0.39;
+  },
+  brick: (u, v) => { const row = Math.floor(v); return !(frac(v) < 0.16 || frac(u * 0.5 + (row & 1) * 0.5) < 0.08); },
+  squares: (u, v) => !(frac(u) < 0.16 || frac(v) < 0.16),
+};
+
+// Şeklin tüm sınırlarını eşit aralıkla örnekle: konum, dış normal, yay uzunluğu
+function sampleContours(S, step, skipDown) {
+  const polys = S.toPolygons();
+  let tot = 0; for (const poly of polys) tot += signedArea(poly);
+  const sg = tot >= 0 ? 1 : -1;
+  const out = [];
+  for (const poly of polys) {
+    const n = poly.length, cum = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; cum[i + 1] = cum[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
+    const L = cum[n];
+    if (L < step * 4) continue;
+    const m = Math.max(8, Math.round(L / step)), ds = L / m;
+    const at = (s) => {
+      s = ((s % L) + L) % L;
+      let lo = 0, hi = n - 1;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (cum[mid] <= s) lo = mid; else hi = mid - 1; }
+      const a = poly[lo], b = poly[(lo + 1) % n], sl = (cum[lo + 1] - cum[lo]) || 1e-9, t = (s - cum[lo]) / sl;
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    const frame = (s) => {
+      const P = at(s), A = at(s - ds * 0.6), B = at(s + ds * 0.6);
+      let tx = B[0] - A[0], ty = B[1] - A[1]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+      return { x: P[0], y: P[1], nx: sg * ty, ny: -sg * tx, s };
+    };
+    const f = [], half = [];
+    for (let k = 0; k < m; k++) {
+      const F = frame(k * ds); F.skip = skipDown && F.ny < -0.85; f.push(F);
+      half.push(frame((k - 0.5) * ds));
+    }
+    out.push({ n: m, f, half, L });
+  }
+  return out;
+}
+
+// Dış yan duvara desen: dış gövdeyi ince bölünmüş olarak ekstrüde et, yüzey noktalarını
+// desen maskesine göre normal yönünde it (warp), sonra iç boşluğu çıkar.
+function buildPatternedBody(S, inner, floor2D, p, bodyH, gc, msgs) {
+  const { CrossSection, Manifold } = M;
+  const f = PATTERNS[p.pattern];
+  const per = Math.max(1.5, p.patP);
+  const emboss = p.patMode !== 'deboss';
+  let dep = Math.max(0.1, p.patD);
+  if (!emboss && dep > p.wall - 0.8) {
+    dep = p.wall - 0.8;
+    if (dep < 0.15) { msgs.push(['warn', 'Oyma için duvar çok ince; desen uygulanmadı. Duvarı kalınlaştırın.']); return null; }
+    msgs.push(['warn', `Oyma için duvar ince: desen derinliği ${dep.toFixed(1)} mm ile sınırlandı.`]);
+  }
+  const zA = Math.max(0, p.patM), zB = bodyH - Math.max(0, p.patM);
+  if (zB - zA < 1) { msgs.push(['warn', 'Desen için yer yok (boş pay çok büyük).']); return null; }
+  const contours = sampleContours(S, Math.max(0.4, per / 8), p.usage === 'stand');
+  if (!contours.length) return null;
+  const map = new Map();
+  const polys = [];
+  for (const C of contours) {
+    C.per = C.L / Math.max(1, Math.round(C.L / per));        // dikişsiz tekrar
+    const poly = [];
+    for (const F of C.f) {
+      poly.push([F.x, F.y]);
+      map.set(Math.round(F.x * 1000) + ',' + Math.round(F.y * 1000), { u: F.s / C.per, nx: F.nx, ny: F.ny, skip: F.skip });
+    }
+    polys.push(poly);
+  }
+  const nDiv = Math.max(1, Math.round(bodyH / 0.4)) - 1;
+  const sign = emboss ? dep : -dep;
+  let outer = gc(Manifold.extrude(polys, bodyH, nDiv));
+  outer = gc(outer.warp((v) => {
+    const z = v[2];
+    if (z < zA - 1e-6 || z > zB + 1e-6) return;
+    const F = map.get(Math.round(v[0] * 1000) + ',' + Math.round(v[1] * 1000));
+    if (!F || F.skip) return;
+    if (f(F.u, z / per)) { v[0] += F.nx * sign; v[1] += F.ny * sign; }
+  }));
+  const cavity = gc(gc(inner.extrude(bodyH)).translate([0, 0, p.floor]));
+  let body = gc(outer.subtract(cavity));
+  const holes = gc(S.subtract(floor2D));
+  if (!holes.isEmpty()) body = gc(body.subtract(gc(gc(holes.extrude(p.floor + 0.2)).translate([0, 0, -0.1]))));
+  return { body, emboss, dep };
+}
+
+function bboxOf(a) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < a.pos.length; i += 3) {
+    const x = a.pos[i], y = a.pos[i + 1];
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  return { x0, y0, x1, y1 };
+}
+
+// nokta çokgenin içinde mi (çift-tek kuralı)
+function pip(polys, x, y) {
+  let ins = false;
+  for (const poly of polys) for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+
+// x dikey çizgisinin şekil içinde kalan toplam boyu (kesim yeri seçimi için)
+function colLength(polys, x) {
+  const ys = [];
+  for (const poly of polys) for (let i = 0; i < poly.length; i++) {
+    const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+    if ((ax <= x && bx > x) || (bx <= x && ax > x)) ys.push(ay + (x - ax) / (bx - ax) * (by - ay));
+  }
+  ys.sort((a, c) => a - c);
+  let s = 0; for (let i = 0; i + 1 < ys.length; i += 2) s += ys[i + 1] - ys[i];
+  return s;
+}
+
+function trSlug(s) {
+  const tr = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'c', Ğ: 'g', İ: 'i', Ö: 'o', Ş: 's', Ü: 'u' };
+  return String(s).replace(/[çğıöşüÇĞİÖŞÜ]/g, (c) => tr[c]).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+}
+
+// Morfolojik iskelet: her aşındırma adımında "açma" ile kaybolan ince şeritler orta hattı verir (genişliği 0,6 mm)
+function skeleton(R, e0, gc) {
+  const { CrossSection } = M;
+  const dl = 0.4, sk = [];
+  for (let e = e0; e < 80; e += dl) {
+    const Se = gc(R.offset(-e, 'Round', 2, Q_ROUND));
+    if (Se.isEmpty()) break;
+    const op = gc(gc(Se.offset(-dl, 'Round', 2, Q_ROUND)).offset(dl, 'Round', 2, Q_ROUND));
+    const sl = gc(Se.subtract(op));
+    if (!sl.isEmpty()) sk.push(sl);
+  }
+  if (!sk.length) return null;
+  return gc(gc(CrossSection.union(sk)).offset(0.3, 'Round', 2, Q_ROUND));
+}
+
+// Organik: dış yan yüzey yastık gibi dışa kavislenir (alt ve üst kenarda sıfır)
+function buildOrganicBody(S, inner, floor2D, p, bodyH, gc) {
+  const { Manifold } = M;
+  const contours = sampleContours(S, 0.8, p.usage === 'stand');
+  if (!contours.length) return null;
+  const map = new Map(), polys = [];
+  for (const C of contours) {
+    const poly = [];
+    for (const F of C.f) { poly.push([F.x, F.y]); map.set(Math.round(F.x * 1000) + ',' + Math.round(F.y * 1000), F); }
+    polys.push(poly);
+  }
+  const nDiv = Math.max(1, Math.round(bodyH / 0.6)) - 1, B = Math.max(0, p.orgB);
+  let outer = gc(Manifold.extrude(polys, bodyH, nDiv));
+  outer = gc(outer.warp((v) => {
+    const F = map.get(Math.round(v[0] * 1000) + ',' + Math.round(v[1] * 1000));
+    if (!F || F.skip) return;
+    const a = B * Math.sin(Math.PI * Math.max(0, Math.min(1, v[2] / bodyH)));
+    v[0] += F.nx * a; v[1] += F.ny * a;
+  }));
+  let body = gc(outer.subtract(gc(gc(inner.extrude(bodyH)).translate([0, 0, p.floor]))));
+  const holes = gc(S.subtract(floor2D));
+  if (!holes.isEmpty()) body = gc(body.subtract(gc(gc(holes.extrude(p.floor + 0.2)).translate([0, 0, -0.1]))));
+  return body;
+}
+
+// Vazado: yan duvarlara baklava (45°) delikler
+function perforateWalls(body, S, p, bodyH, hasCover, holeMark, gc, msgs) {
+  const { Manifold } = M;
+  const P = Math.max(2.5, p.perfP), s = Math.max(1.2, p.perfS) / Math.SQRT2;
+  const zA = p.floor + p.perfS / 2 + 0.8, zB = bodyH - (hasCover ? p.lipH + 0.4 : 0) - p.perfS / 2 - 0.8;
+  if (zB < zA) { msgs.push(['warn', 'Yan duvar delikleri için yükseklik yetmiyor; derinliği artırın ya da delik boyunu küçültün.']); return body; }
+  const L = 2 * p.wall + 2.5;
+  const proto = gc(gc(Manifold.cube([L, s, s], true)).rotate([45, 0, 0]));
+  const cutters = [];
+  const rows = Math.max(1, Math.floor((zB - zA) / (P / 2)) + 1);
+  const z0 = (zA + zB) / 2 - (rows - 1) * P / 4;
+  for (const C of sampleContours(S, P / 2, p.usage === 'stand')) {
+    const n = C.f.length;
+    for (let k = 0; k < n; k++) {
+      const F = C.f[k], A = C.f[(k - 1 + n) % n], Bq = C.f[(k + 1) % n];
+      if (F.skip || A.nx * F.nx + A.ny * F.ny < 0.9 || Bq.nx * F.nx + Bq.ny * F.ny < 0.9) continue;   // keskin köşe
+      if (holeMark && holeMark.dir === 'y' && Math.hypot(F.x - holeMark.x, F.y - holeMark.y) < holeMark.r + p.perfS + 2) continue;
+      const ang = Math.atan2(F.ny, F.nx) * 180 / Math.PI;
+      for (let j = 0; j < rows; j++) {
+        if ((k + j) % 2) continue;
+        const zc = z0 + j * P / 2;
+        cutters.push(gc(gc(proto.rotate([0, 0, ang])).translate([F.x - F.nx * p.wall / 2, F.y - F.ny * p.wall / 2, zc])));
+      }
+    }
+  }
+  if (!cutters.length) { msgs.push(['warn', 'Yan duvara delik yerleştirilemedi.']); return body; }
+  msgs.push(['info', `Yan duvarlara ${cutters.length} baklava delik açıldı.`]);
+  return gc(body.subtract(gc(Manifold.union(cutters))));
+}
+
+// Dantel ön yüz delik deseni (2B)
+function lacePattern(region, p, gc) {
+  const { CrossSection } = M;
+  const P = Math.max(2.5, p.laceP), q = Math.max(0.2, Math.min(0.85, p.laceR / 100));
+  const bb = region.bounds(), out = [];
+  const dy = P * Math.sqrt(3) / 2;
+  const star = (r) => { const pts = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; pts.push([rr * Math.cos(a), rr * Math.sin(a)]); } return gc(CrossSection.nonZero([pts])); };
+  const shapes = {
+    dots: () => gc(CrossSection.circle(q * P / 2, 20)),
+    hex: () => gc(gc(CrossSection.circle(q * P / Math.sqrt(3), 6)).rotate(30)),
+    diamond: () => gc(gc(CrossSection.square([q * P / Math.SQRT2, q * P / Math.SQRT2], true)).rotate(45)),
+    stars: () => star(q * P / 2 * 1.15),
+    lace: () => gc(CrossSection.circle(q * P / 2, 20)),
+  };
+  const base = (shapes[p.laceType] || shapes.dots)();
+  const rs = p.laceType === 'lace' ? P / Math.sqrt(3) - q * P / 2 - Math.max(0.9, 0.12 * P) : 0;
+  const small = rs > 0.5 ? gc(CrossSection.circle(rs, 14)) : null;
+  for (let j = Math.floor(bb.min[1] / dy) - 1, jn = Math.ceil(bb.max[1] / dy) + 1; j <= jn; j++) {
+    const off = (j & 1) ? P / 2 : 0;
+    for (let i = Math.floor(bb.min[0] / P) - 1, inn = Math.ceil(bb.max[0] / P) + 1; i <= inn; i++) {
+      const x = i * P + off, y = j * dy;
+      out.push(gc(base.translate([x, y])));
+      if (small) { out.push(gc(small.translate([x + P / 2, y + dy / 3]))); out.push(gc(small.translate([x, y + 2 * dy / 3]))); }
+    }
+  }
+  return gc(CrossSection.union(out));
+}
+
+// Bilyalı bağlantı: duvar pabucu + boyun + bilya (baskı yönünde, pabuç tablada)
+function ballStud(p, gc) {
+  const { Manifold } = M;
+  const Rb = p.ballD / 2 - 0.1, plateR = Math.max(13, p.ballD * 1.1), neckR = 0.3 * p.ballD, neckL = 6, zB = 4 + neckL + Rb * 0.75;
+  let m = gc(Manifold.cylinder(4, plateR, plateR, 48));
+  m = gc(m.add(gc(gc(Manifold.cylinder(zB - 3.9, neckR, neckR, 32)).translate([0, 0, 3.9]))));
+  const ball = gc(gc(Manifold.sphere(Rb, 40)).translate([0, 0, zB]));
+  const tip = gc(gc(Manifold.cylinder(0.2, 0.3, 0.3, 12)).translate([0, 0, zB - Rb * Math.SQRT2]));
+  m = gc(m.add(gc(Manifold.hull([ball, tip]))));
+  for (const sx of [-1, 1]) {
+    const x = sx * (plateR - 4.5);
+    m = gc(m.subtract(gc(gc(Manifold.cylinder(6, 1.8, 1.8, 20)).translate([x, 0, -1]))));
+    m = gc(m.subtract(gc(gc(Manifold.cylinder(2.2, 1.8, 3.8, 20)).translate([x, 0, 1.9]))));     // havşa
+  }
+  return { m, zB };
+}
+
+// Kutu tabela dış biçimi
+function boxOutline(T, p, gc, msgs, blade) {
+  const { CrossSection } = M;
+  const b = T.bounds(), m = Math.max(2, p.lbM);
+  const W = b.max[0] - b.min[0], H = b.max[1] - b.min[1], cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
+  let shape = p.lbShape;
+  if (blade && shape === 'outline') { shape = 'rect'; msgs.push(['info', 'Bayrak tabelada "Yazının çevresi" biçimi dikdörtgene çevrildi (iki yüz aynı olmalı).']); }
+  let Sb;
+  if (shape === 'outline') {
+    const O = gc(T.offset(m, 'Round', 2, Q_ROUND));
+    const outer = O.toPolygons().filter((poly) => signedArea(poly) > 0);
+    Sb = gc(CrossSection.nonZero(outer));
+    const r = Math.min(p.lbR, m);
+    if (r > 0.5) Sb = gc(gc(Sb.offset(r, 'Round', 2, Q_ROUND)).offset(-r, 'Round', 2, Q_ROUND));
+  } else if (shape === 'ellipse') {
+    const ax = W / 2 * Math.SQRT2 + m, ay = H / 2 * Math.SQRT2 + m;
+    Sb = gc(gc(gc(CrossSection.circle(1, 128)).scale([ax, ay])).translate([cx, cy]));
+  } else {
+    Sb = gc(gc(CrossSection.square([W + 2 * m, H + 2 * m], true)).translate([cx, cy]));
+    const r = Math.min(p.lbR, (Math.min(W, H) + 2 * m) / 2 - 0.5);
+    if (r > 0.5) Sb = gc(gc(Sb.offset(-r, 'Miter')).offset(r, 'Round', 2, Q_ROUND));
+  }
+  const need = p.wall + p.clear + p.lipT + 1;
+  if (m < need) msgs.push(['warn', `Kenar payı ${m} mm: yazı kapak dudağına değebilir. En az ${need.toFixed(1)} mm önerilir.`]);
+  return Sb;
+}
+
+// Tek lamba: gövde, kapak, stand ve işaretler (Manifold nesneleri olarak)
+function buildPiece(S, p, gc, msgs) {
+  const { CrossSection, Manifold } = M;
+  if (p.usage === 'stand' && p.flatCut > 0) {
+    const bb = S.bounds();
+    const keep = gc(CrossSection.square([bb.max[0] - bb.min[0] + 20, bb.max[1] - bb.min[1] + 20]).translate([bb.min[0] - 10, bb.min[1] + p.flatCut]));
+    S = gc(S.intersect(keep));
+    if (S.isEmpty()) throw new Error('"Alttan düz kes" şekli tamamen siliyor; değeri azaltın.');
+  }
+  const b = S.bounds();
+  const W = b.max[0] - b.min[0], H = b.max[1] - b.min[1];
+  const Spolys = S.toPolygons();
+  const blade = !!p._blade;
+
+  const comps = S.decompose(); comps.forEach(gc);
+  if (comps.length > 1) msgs.push(['warn', `Şekil ${comps.length} ayrı parçadan oluşuyor. LED tek şeritle dolaşamaz: köprüyü açın, "Alt çubuk" ekleyin, harf aralığını eksiye çekin ya da kalınlaştırın.`]);
+
+  const hasCover = p.coverType === 'lip';
+  const bodyH = hasCover ? p.depth - p.coverT * (blade ? 2 : 1) : p.depth;
+  if (bodyH <= p.floor + 2) throw new Error('Derinlik çok az: gövde yüksekliği tabandan en az 2 mm fazla olmalı.');
+  if (hasCover && p.lipH >= bodyH - p.floor - 1) msgs.push(['warn', 'Dudak, gövdenin içine fazla giriyor; dudak yüksekliğini azaltın.']);
+
+  // iç boşluk ve duvarlar
+  const inner = gc(S.offset(-p.wall, 'Round', 2, Q_ROUND));
+  if (inner.isEmpty()) throw new Error('Duvar kalınlığı şekle göre çok büyük: içeride boşluk kalmıyor.');
+  const walls = gc(S.subtract(inner));
+
+  // çift sıra LED: çizginin ortasına kaburga
+  let rib = null;
+  if (p.style === 'dual') {
+    stage = 'kaburga';
+    const sk = skeleton(inner, p.ledW + p.ribW / 2 + 0.3, gc);
+    if (sk) {
+      rib = gc(gc(sk.offset(Math.max(0.1, p.ribW / 2 - 0.3), 'Round', 2, Q_ROUND)).intersect(gc(inner.offset(-(hasCover ? p.clear + p.lipT + 0.3 : 0.3), 'Round', 2, Q_ROUND))));
+      if (rib.isEmpty()) rib = null;
+    }
+    if (!rib) msgs.push(['warn', `Çift sıra LED için çizgiler dar: iç genişlik en az ${(2 * p.ledW + p.ribW + 0.6).toFixed(1)} mm olmalı (iki şerit + kaburga). Harfi büyütün, kalınlaştırın ya da ince şerit seçin.`]);
+    else msgs.push(['info', 'Kaburganın iki yanına birer LED şerit yapıştırın; şeritler kaburga uçlarında birbirine bağlanır.']);
+  }
+
+  // LED sığma kontrolü (neonda şerit içeride değil)
+  let ledZone = null;
+  const ledBase = rib ? gc(inner.subtract(gc(rib.offset(0.2, 'Round', 2, Q_ROUND)))) : inner;
+  if (p.style !== 'neon') {
+    const ledComps = ledBase.decompose(); ledComps.forEach(gc);
+    const ledCenter = gc(ledBase.offset(-p.ledW / 2, 'Round', 2, Q_ROUND));
+    if (ledCenter.isEmpty()) {
+      msgs.push(['err', `${p.ledW} mm LED şerit hiçbir yere sığmıyor. Harfleri büyütün, kalınlaştırın ya da daha ince şerit kullanın.`]);
+    } else {
+      ledZone = gc(ledCenter.offset(p.ledW / 2, 'Round', 2, Q_ROUND));
+      const centerComps = ledCenter.decompose(); centerComps.forEach(gc);
+      let unreachable = 0;
+      for (const ic of ledComps) if (gc(ic.intersect(ledCenter)).isEmpty()) unreachable++;
+      if (unreachable) msgs.push(['warn', `${unreachable} iç bölgeye LED şerit sığmıyor (yeşil olmayan yerler).`]);
+      const reach = ledComps.length - unreachable;
+      if (!p._panelText && centerComps.length > reach) msgs.push(['warn', `LED alanı ${centerComps.length} ayrı bölgeye bölünüyor (şeridin geçemediği dar boğazlar ya da köprüler). Şeridi bu bölgeler arasında kesip ince kabloyla bağlarsınız.`]);
+    }
+  }
+
+  // kablo deliği
+  let floor2D = S;
+  let sideCut = null;
+  let holeMark = null;
+  const tx = b.min[0] + W * Math.max(0, Math.min(100, p.holeX)) / 100;
+  if (p.cable === 'back' && !blade) {
+    const cand = gc(inner.offset(-(p.holeD / 2 + 0.6), 'Round', 2, Q_ROUND));
+    if (cand.isEmpty()) msgs.push(['warn', 'Kablo deliği iç boşluğa sığmıyor; çapı küçültün.']);
+    else {
+      const [hx, hy] = nearestPointOnPolys(cand.toPolygons(), tx, b.min[1]);
+      floor2D = gc(S.subtract(gc(CrossSection.circle(p.holeD / 2, 32).translate([hx, hy]))));
+      holeMark = { x: hx, y: hy, z: 0, r: p.holeD / 2, dir: 'z' };
+    }
+  } else if (p.cable === 'side' && !blade) {
+    let yb = Infinity;
+    for (const poly of Spolys) for (let i = 0; i < poly.length; i++) {
+      const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+      if ((ax <= tx && bx > tx) || (bx <= tx && ax > tx)) {
+        const y = ay + (tx - ax) / (bx - ax) * (by - ay);
+        if (y < yb) yb = y;
+      }
+    }
+    const zc = p.floor + p.holeD / 2 + 0.4;
+    if (!isFinite(yb)) msgs.push(['warn', 'Kablo konumunda gövde yok; konumu değiştirin.']);
+    else {
+      if (!pip(inner.toPolygons(), tx, yb + p.wall + 0.8)) msgs.push(['warn', 'Seçilen konumda duvarın arkasında boşluk yok; kablo konumunu harfin içine denk gelecek şekilde kaydırın.']);
+      if (zc + p.holeD / 2 > bodyH - (hasCover ? p.lipH : 0) - 0.5) msgs.push(['warn', 'Kablo deliği gövde yüksekliğine sığmıyor; derinliği artırın ya da çapı küçültün.']);
+      const len = p.wall * 2 + 4;
+      sideCut = gc(gc(Manifold.cylinder(len, p.holeD / 2, p.holeD / 2, 32, true).rotate([90, 0, 0])).translate([tx, yb + p.wall / 2, zc]));
+      holeMark = { x: tx, y: yb, z: zc, r: p.holeD / 2, dir: 'y' };
+    }
+  }
+
+  // araçlar: kullanıcı delikleri tabandan geçer
+  const TL = p._tools || {};
+  const inS = (q) => Array.isArray(q) && pip(Spolys, q[0], q[1]);
+  const tHoles = (TL.holes || []).filter(inS), tPins = (TL.pins || []).filter(inS), tBalls = (TL.balls || []).filter(inS);
+  for (const [x, y] of tHoles) floor2D = gc(floor2D.subtract(gc(CrossSection.circle(p.toolHoleD / 2, 28).translate([x, y]))));
+
+  // duvar askısı: tabanda anahtar delikleri (halo harf ayaklarla asılır)
+  stage = 'askı';
+  const keyMarks = [];
+  let keyKL = 0;
+  if (p.usage === 'wall' && p.style !== 'halo' && !blade) {
+    const hr = p.headD / 2, sr = Math.min(p.shaftD, p.headD - 1) / 2;
+    const want = parseInt(p.keyCount, 10) || 2;
+    const ty = b.max[1] - H * Math.max(0, Math.min(100, p.keyY)) / 100;
+    const keyArea = rib ? ledBase : inner;
+    const rowIv = (polys, y) => {
+      const xs = [];
+      for (const poly of polys) for (let i = 0; i < poly.length; i++) {
+        const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+        if ((ay <= y && by > y) || (by <= y && ay > y)) xs.push(ax + (y - ay) / (by - ay) * (bx - ax));
+      }
+      xs.sort((a1, a2) => a1 - a2);
+      const iv = []; for (let i = 0; i + 1 < xs.length; i += 2) iv.push([xs[i], xs[i + 1]]);
+      return iv;
+    };
+    const evalLevel = (mg, kf) => {
+      const A = gc(keyArea.offset(-(hr + mg), 'Round', 2, Q_ROUND));
+      const kl = Math.max(p.headD * 0.6, Math.min(p.keyLen, p.keyLen * kf));
+      let c = gc(A.intersect(gc(A.translate([0, -kl]))));
+      if (holeMark && holeMark.dir === 'z') {
+        const keep = gc(CrossSection.hull([gc(CrossSection.circle(holeMark.r + hr + 1.5, 32).translate([holeMark.x, holeMark.y])),
+          gc(CrossSection.circle(holeMark.r + hr + 1.5, 32).translate([holeMark.x, holeMark.y - kl]))]));
+        c = gc(c.subtract(keep));
+      }
+      if (c.isEmpty()) return null;
+      const polys = c.toPolygons(), cb = c.bounds();
+      let best = null;
+      for (let y = cb.min[1] + 0.25; y < cb.max[1]; y += 0.5) {
+        const iv = rowIv(polys, y); if (!iv.length) continue;
+        const spread = iv[iv.length - 1][1] - iv[0][0];
+        const score = (want === 1 ? 0 : spread) - 0.6 * Math.abs(y - ty);
+        if (!best || score > best.score) best = { y, iv, spread, score };
+      }
+      return best ? { ...best, kl } : null;
+    };
+    let pick = null;
+    for (const [mg, kf] of [[1, 1], [0.5, 1], [0.5, 0.6], [0.3, 0.45]]) {
+      const e = evalLevel(mg, kf);
+      if (!e) continue;
+      if (!pick || e.spread > pick.spread + 5) pick = e;
+      if (want === 1 || pick.spread >= Math.max(30, 0.5 * W)) break;
+    }
+    const KL = pick ? pick.kl : p.keyLen;
+    keyKL = KL;
+    if (!pick) msgs.push(['warn', `Askı deliği (vida başı ${p.headD} mm) harfin iç boşluğuna sığmıyor. Vida başı çapını küçültün, yüksekliği artırın ya da alt çubuk ekleyip çubuk yüksekliğini ~${Math.ceil(p.headD + p.keyLen * 0.5 + 2 * p.wall + 2)} mm yapın.`]);
+    else {
+      if (KL < p.keyLen - 0.01) msgs.push(['info', `Yer dar olduğu için kayma boyu ${KL.toFixed(1)} mm'ye kısaltıldı.`]);
+      const picks = [];
+      const { y, iv } = pick, L0 = iv[0][0], R0 = iv[iv.length - 1][1];
+      const clampTo = (x) => { let bx = null, bd = Infinity; for (const [a1, a2] of iv) { const c = Math.max(a1, Math.min(a2, x)); if (Math.abs(c - x) < bd) { bd = Math.abs(c - x); bx = c; } } return bx; };
+      if (want === 1) picks.push([clampTo((b.min[0] + b.max[0]) / 2), y]);
+      else {
+        picks.push([L0, y], [R0, y]);
+        if (want === 3) picks.push([clampTo((L0 + R0) / 2), y]);
+      }
+      for (const pt of picks) {
+        if (keyMarks.some((q) => Math.hypot(q[0] - pt[0], q[1] - pt[1]) < p.headD * 2)) continue;
+        keyMarks.push(pt);
+        const kh = gc(CrossSection.union([
+          gc(CrossSection.circle(hr, 32).translate(pt)),
+          gc(CrossSection.hull([gc(CrossSection.circle(sr, 24).translate(pt)), gc(CrossSection.circle(sr, 24).translate([pt[0], pt[1] + KL]))])),
+        ]));
+        floor2D = gc(floor2D.subtract(kh));
+      }
+      if (keyMarks.length < want) msgs.push(['warn', `${want} askı deliğinden ${keyMarks.length} tanesi aynı hizaya yerleşebildi (şekil dar). Alt çubuk eklemek ya da vida başı çapını küçültmek yer açar.`]);
+      if (keyMarks.length >= 2) {
+        const xsP = keyMarks.map((q) => q[0]).sort((a1, a2) => a1 - a2);
+        msgs.push(['info', `Askı delikleri arası ${(xsP[xsP.length - 1] - xsP[0]).toFixed(0)} mm. Vidaları duvara bu aralıkla, aynı hizada takın (delme şablonunu kullanabilirsiniz).`]);
+        if (xsP[xsP.length - 1] - xsP[0] < 0.35 * W) msgs.push(['warn', 'Askı delikleri birbirine yakın; geniş yazı yan yatabilir. Alt çubuk eklerseniz delikler uçlara yerleşir.']);
+      }
+      if (p.style !== 'neon') msgs.push(['info', 'LED şeridi anahtar deliklerinin üzerinden geçirmeyin.']);
+    }
+  }
+
+  // gövde
+  stage = 'gövde';
+  let body = null, pat = null;
+  if (blade) body = gc(walls.extrude(bodyH));
+  else if (p.style === 'organic') {
+    body = buildOrganicBody(S, inner, floor2D, p, bodyH, gc);
+    if (body) pat = { emboss: true, dep: p.orgB };
+  } else if (p.pattern && p.pattern !== 'none' && PATTERNS[p.pattern]) {
+    pat = buildPatternedBody(S, inner, floor2D, p, bodyH, gc, msgs);
+    if (pat) body = pat.body;
+  }
+  if (!body) body = gc(Manifold.union([gc(floor2D.extrude(p.floor)), gc(walls.extrude(bodyH))]));
+  if (rib) body = gc(body.add(gc(gc(rib.extrude(bodyH - p.floor)).translate([0, 0, p.floor]))));
+  if (sideCut) body = gc(body.subtract(sideCut));
+  if (p.style === 'perf') { stage = 'vazado'; body = perforateWalls(body, S, p, bodyH, hasCover, holeMark, gc, msgs); }
+
+  // bayrak tabela: yan duvarda vidalı flanş
+  let bladeInfo = null;
+  if (blade) {
+    const fT = 4, fE = 28, x0 = b.min[0], y0 = b.min[1], y1 = b.max[1], ym = (y0 + y1) / 2;
+    let fl = gc(gc(Manifold.cube([fT + 0.01, (y1 - y0) + 2 * fE, bodyH])).translate([x0 - fT, y0 - fE, 0]));
+    const fill2 = gc(gc(CrossSection.square([fT + Math.min(25, W / 4), H * 0.7], true).translate([x0 - fT + (fT + Math.min(25, W / 4)) / 2, ym])).subtract(gc(inner.offset(0.01))));
+    fl = gc(fl.add(gc(fill2.extrude(bodyH))));
+    body = gc(body.add(fl));
+    const holeYs = [y0 - fE / 2, y1 + fE / 2];
+    for (const yh of holeYs) body = gc(body.subtract(gc(gc(gc(Manifold.cylinder(fT + 2, 2.3, 2.3, 24)).rotate([0, 90, 0])).translate([x0 - fT - 1, yh, bodyH / 2]))));
+    const cr = Math.min(p.holeD / 2, bodyH / 2 - 1.5);
+    body = gc(body.subtract(gc(gc(gc(Manifold.cylinder(fT + Math.min(25, W / 4) + p.wall + 2, cr, cr, 28)).rotate([0, 90, 0])).translate([x0 - fT - 1, ym, bodyH / 2]))));
+    bladeInfo = { fx: x0 - fT, holes: holeYs, ym, zc: bodyH / 2 };
+    msgs.push(['info', `Bayrak tabela: flanştaki iki vida deliği ${(holeYs[1] - holeYs[0]).toFixed(0)} mm arayla, dikey hizada. Kablo flanşın ortasından duvara girer. LED şeridi iç üst ve alt duvara, ışığı ortaya bakacak şekilde yapıştırın.`]);
+  }
+
+  // halo: ön yüzden arkaya uzanan duvar ayakları
+  const posts = [];
+  if (p.style === 'halo') {
+    stage = 'ayak';
+    const pr = p.postD / 2;
+    const area = gc(S.offset(-(pr + 0.2), 'Round', 2, Q_ROUND));
+    const cand = [];
+    if (!area.isEmpty()) {
+      const polys = area.toPolygons(), ab = area.bounds();
+      const st = Math.max(1, Math.min(3, Math.sqrt((ab.max[0] - ab.min[0]) * (ab.max[1] - ab.min[1]) / 6000)));
+      for (let y = ab.min[1]; y <= ab.max[1]; y += st) for (let x = ab.min[0]; x <= ab.max[0]; x += st) if (pip(polys, x, y)) cand.push([x, y]);
+    }
+    if (!cand.length) msgs.push(['warn', `Ayak (${p.postD} mm) harfin içine sığmıyor; ayak çapını küçültün.`]);
+    else {
+      const want = parseInt(p.postCount, 10) || 3;
+      const mx = cand.reduce((s, q) => s + q[0], 0) / cand.length, my = cand.reduce((s, q) => s + q[1], 0) / cand.length;
+      let first = cand[0], fd = -1;
+      for (const q of cand) { const d = Math.hypot(q[0] - mx, q[1] - my); if (d > fd) { fd = d; first = q; } }
+      posts.push(first);
+      while (posts.length < want) {
+        let bq = null, bd = -1;
+        for (const q of cand) { let d = Infinity; for (const o of posts) d = Math.min(d, Math.hypot(o[0] - q[0], o[1] - q[1])); if (d > bd) { bd = d; bq = q; } }
+        if (bd < p.postD * 2.5) break;
+        posts.push(bq);
+      }
+      if (posts.length < want) msgs.push(['info', `Harf küçük olduğu için ${posts.length} ayak kondu.`]);
+      const len = bodyH + p.postL;
+      body = gc(Manifold.union([body, ...posts.map(([x, y]) => gc(gc(Manifold.cylinder(len, pr, pr, 32)).translate([x, y, 0])))]));
+      const hd = Math.min(15, len - p.floor - 1);
+      body = gc(body.subtract(gc(Manifold.union(posts.map(([x, y]) => gc(gc(Manifold.cylinder(hd + 1, p.screwD / 2, p.screwD / 2, 24)).translate([x, y, len - hd])))))));
+    }
+  }
+
+  // araçlar: montaj pimi göbekleri ve bilya yuvaları (harfin içinde, arkadan açılır)
+  const extras = [];
+  const topFree = bodyH - (hasCover ? p.lipH + 0.6 : 0.5);
+  if ((tPins.length || tBalls.length) && (p.style === 'halo' || blade)) msgs.push(['warn', 'Montaj pimi ve bilyalı bağlantı halo ve bayrak tabelada kullanılmaz (bu stillerin kendi bağlantısı var).']);
+  else {
+    for (const [x, y] of tPins) {
+      const top = Math.min(p.floor + p.pinL + 1.2, topFree);
+      if (top - p.floor < 3) { msgs.push(['warn', 'Montaj pimi için gövde sığ; derinliği artırın.']); break; }
+      const boss = gc(gc(CrossSection.circle(p.pinD / 2 + 2.4, 32).translate([x, y])).intersect(S));
+      body = gc(body.add(gc(boss.extrude(top))));
+      body = gc(body.subtract(gc(gc(Manifold.cylinder(top - 1.2 + 1, p.pinD / 2 + 0.1, p.pinD / 2 + 0.1, 28)).translate([x, y, -1]))));
+    }
+    if (tPins.length) msgs.push(['info', `${tPins.length} montaj pimi: arkadan ${p.pinD} mm çaplı, ${(Math.min(p.floor + p.pinL + 1.2, topFree) - 1.2).toFixed(0)} mm derin kör delik. Dişli çubuğu epoksiyle yapıştırın.`]);
+    if (tBalls.length) {
+      const Rb = p.ballD / 2, Rc = Rb + 0.15, zc = Math.sqrt(Math.max(0, Rc * Rc - (0.84 * Rb) ** 2)), top = zc + Rc + 1.6;
+      if (top > topFree) msgs.push(['warn', `Bilya yuvası (${p.ballD} mm) gövdeye sığmıyor: en az ${(top + (hasCover ? p.lipH + 0.6 : 0.5) + (hasCover ? p.coverT : 0)).toFixed(0)} mm derinlik gerekir ya da bilyayı küçültün.`]);
+      else {
+        const stud = ballStud(p, gc);
+        for (const [x, y] of tBalls) {
+          const boss = gc(gc(CrossSection.circle(Rc + 2.6, 40).translate([x, y])).intersect(S));
+          body = gc(body.add(gc(boss.extrude(top))));
+          body = gc(body.subtract(gc(gc(Manifold.sphere(Rc, 40)).translate([x, y, zc]))));
+          extras.push({ m: stud.m, x, y, z: zc - stud.zB });
+        }
+        msgs.push(['info', `${tBalls.length} bilyalı bağlantı: pabucu duvara iki vidayla takın, bilyayı harfin arkasındaki yuvaya bastırın.`]);
+      }
+    }
+  }
+
+  // masa: denge ve stand
+  stage = 'stand';
+  let stand = null, standInfo = null, standY = null;
+  const D = hasCover ? bodyH + p.coverT * (blade ? 2 : 1) : bodyH;
+  if (p.usage === 'stand') {
+    const strip = gc(S.intersect(gc(CrossSection.square([W + 2, 0.6]).translate([b.min[0] - 1, b.min[1]]))));
+    const sb = strip.bounds();
+    const x0 = sb.min[0], x1 = sb.max[0], cw = x1 - x0;
+    const cX = centroidX(Spolys);
+    if (cw < 15) msgs.push(['warn', `Harfin masaya değen alt yüzü çok dar (${cw.toFixed(0)} mm). "Alttan düz kes"i artırın ya da alt çubuk ekleyin.`]);
+    if (!p.stand && (cX < x0 + 3 || cX > x1 - 3)) msgs.push(['warn', 'Ağırlık merkezi alt yüzün dışında: standsız devrilebilir. Masa standını açın.']);
+    if (p.stand) {
+      const rel = pat && pat.emboss ? pat.dep : 0;
+      const px0 = x0 - 0.4 - rel, px1 = x1 + 0.4 + rel, mg = p.standMargin;
+      let T = p.standT, pd = Math.min(p.slotD, T - 1.5), zb = T - pd, tilt = 0;
+      let yLo = -mg, yHi = D + mg;
+      const ribs = [];
+      if (p.style === 'tilt') {
+        tilt = Math.max(0, Math.min(60, p.tiltA)) * Math.PI / 180;
+        const sa = Math.sin(tilt), ca = Math.cos(tilt), g = 0.3;
+        const back = Math.max(p.slotD, D * sa + 1.5);
+        T = Math.max(p.standT, back + 1.8); zb = T - back; pd = back;
+        // arkada üçgen destekler: harfin sırtına belli yükseklikte dayanır
+        const hr = H * Math.max(0.1, Math.min(0.9, p.ribPct / 100));
+        const at = (t) => [-g * ca - t * sa, -g * sa + t * ca + zb];
+        const tA = (T - zb + g * sa) / ca;
+        if (hr > tA + 4) {
+          const [yA] = at(tA), [yB, zB] = at(hr);
+          const yC = yB - (zB - T) * 0.55;
+          let poly = [[yA, T - 0.5], [yA, T], [yB, zB], [yC, T], [yC, T - 0.5]];
+          if (signedArea(poly) < 0) poly.reverse();
+          const tri = gc(CrossSection.nonZero([poly]));
+          // destek x konumları: harfin o yükseklikte dolu olduğu yerler
+          const cands = [];
+          for (let x = x0 + 4; x <= x1 - 4; x += 1) {
+            let ok = true;
+            for (const f of [0.55, 0.8, 1]) if (!pip(Spolys, x, b.min[1] + hr * f)) { ok = false; break; }
+            if (ok) cands.push(x);
+          }
+          const nR = W > 220 ? 3 : 2, picks = [];
+          if (cands.length) {
+            picks.push(cands[0]);
+            if (cands[cands.length - 1] - cands[0] > 20) picks.push(cands[cands.length - 1]);
+            if (nR === 3 && picks.length === 2) { const mid = (picks[0] + picks[1]) / 2; let bx = cands[0]; for (const c of cands) if (Math.abs(c - mid) < Math.abs(bx - mid)) bx = c; if (Math.abs(bx - picks[0]) > 15 && Math.abs(bx - picks[1]) > 15) picks.push(bx); }
+          }
+          if (!picks.length) msgs.push(['warn', 'Eğik harf için arka destek yeri bulunamadı (harfin alt kısmı dar). Destek yüksekliğini azaltın.']);
+          for (const xr of picks) {
+            let m = gc(tri.extrude(3));
+            m = gc(m.warp((v) => { const u = v[0], w = v[1], h = v[2]; v[0] = h + xr - 1.5; v[1] = u; v[2] = w; }));
+            ribs.push(m);
+          }
+          yLo = Math.min(yLo, yC - 4);
+        } else msgs.push(['warn', 'Eğik harfin arka desteği için yükseklik yetmiyor; destek yüksekliğini artırın.']);
+        msgs.push(['info', `Harf ${p.tiltA}° geriye yaslanır. Stand ${T.toFixed(1)} mm kalınlığında, eğimli yuvalı ve ${ribs.length} arka destekli.`]);
+      }
+      let base2D = gc(CrossSection.square([px1 - px0 + 2 * mg, yHi - yLo]).translate([px0 - mg, yLo]));
+      const rr = Math.min(6, mg - 0.5);
+      if (rr > 0.5) base2D = gc(gc(base2D.offset(-rr, 'Miter')).offset(rr, 'Round', 2, Q_ROUND));
+      let st = gc(base2D.extrude(T));
+      let pocket;
+      if (tilt > 0) pocket = gc(gc(gc(gc(Manifold.cube([px1 - px0, D + 0.6, 400])).translate([px0, -0.3, 0])).rotate([tilt * 180 / Math.PI, 0, 0])).translate([0, 0, zb]));
+      else pocket = gc(gc(gc(CrossSection.square([px1 - px0, D + 0.6]).translate([px0, -0.3])).extrude(pd + 1)).translate([0, 0, T - pd]));
+      if (ribs.length) st = gc(st.add(gc(Manifold.union(ribs))));
+      st = gc(st.subtract(pocket));
+      if (p.cable === 'back' && holeMark) {
+        const nw = p.holeD + 2;
+        const notch = gc(gc(CrossSection.square([nw, -yLo + 1]).translate([holeMark.x - nw / 2, yLo - 1])).extrude(pd + 1));
+        st = gc(st.subtract(gc(notch.translate([0, 0, T - pd]))));
+      }
+      stand = st;
+      standInfo = { T, pd, zb, tilt };
+      standY = [yLo, yHi];
+      if (cX < px0 - mg + 5 || cX > px1 + mg - 5) msgs.push(['warn', 'Ağırlık merkezi standın da dışında; stand kenar payını artırın.']);
+    }
+  }
+
+  // kapak (kendi koordinatında: plaka z 0..coverT, z=0 ön yüz, dudak yukarıda)
+  let neonRing = null, neonHole = null, neonLen = 0;
+  const coverSubs = [], backSubs = [];
+  if (hasCover) {
+    const o1 = gc(S.offset(-(p.wall + p.clear), 'Round', 2, Q_ROUND));
+    const o2 = gc(S.offset(-(p.wall + p.clear + p.lipT), 'Round', 2, Q_ROUND));
+    const ring = gc(o1.subtract(o2));
+    const ringM = ring.isEmpty() ? null : gc(gc(ring.extrude(p.lipH)).translate([0, 0, p.coverT]));
+    if (!ringM) msgs.push(['warn', 'Kapak dudağı oluşturulamadı (şekil çok ince).']);
+    if (p._panelText) {
+      // kutu / bayrak tabela: iki renkli ön panel (çerçeve + yazı)
+      const T0 = p._panelText;
+      const inv = !!p.lbInvert;
+      const safe = gc(S.offset(-(p.wall + p.clear + p.lipT), 'Round', 2, Q_ROUND));
+      if (gc(T0.subtract(safe)).area() > 1) msgs.push(['warn', 'Yazı kutunun kenar bandına taşıyor; kenar payını artırın.']);
+      const mk = (txt) => {
+        const tIn = gc(txt.intersect(S));
+        let frame = gc(gc(S.subtract(tIn)).extrude(p.coverT));
+        if (ringM) frame = gc(frame.add(ringM));
+        const letters = gc(tIn.extrude(p.coverT));
+        return [{ m: frame, look: inv ? 'lit' : 'opaque', slot: inv ? p.slotCover : p.slotBody, nm: 'cerceve' },
+          { m: letters, look: inv ? 'opaque' : 'lit', slot: inv ? p.slotBody : p.slotCover, nm: 'yazi' }];
+      };
+      coverSubs.push(...mk(T0));
+      if (blade) backSubs.push(...mk(gc(T0.mirror([1, 0]))));
+    } else {
+      let cover = gc(S.extrude(p.coverT));
+      if (ringM) cover = gc(cover.add(ringM));
+      if (p.style === 'neon') {
+        stage = 'neon';
+        const n1 = gc(S.offset(-p.neonInset, 'Round', 2, Q_ROUND));
+        const n2 = gc(S.offset(-(p.neonInset + p.neonW), 'Round', 2, Q_ROUND));
+        const edgeOk = !n1.isEmpty() && !n2.isEmpty() && n2.area() > 0.12 * S.area();
+        const useCenter = p.neonPath === 'center' || (p.neonPath !== 'edge' && !edgeOk);
+        const keepIn = gc(S.offset(-0.8, 'Round', 2, Q_ROUND));
+        let groove = null, path2 = null;
+        if (useCenter) {
+          path2 = skeleton(S, p.neonW / 2 + 0.8, gc);
+          if (path2) groove = gc(gc(path2.offset(p.neonW / 2 - 0.3, 'Round', 2, Q_ROUND)).intersect(keepIn));
+          if (!groove || groove.isEmpty()) msgs.push(['err', `Neon kanalı sığmıyor: çizgiler ${p.neonW} mm kanal + iki yanda 0,8 mm için çok ince. Yüksekliği artırın ya da kalınlaştırın.`]);
+          else msgs.push(['info', 'Neon kanalı harf çizgilerinin ortasından geçiyor (tek neon). Keskin köşelerden kısa yan kollar çıkabilir; neonu ana yoldan geçirin.']);
+        } else if (n1.isEmpty()) {
+          msgs.push(['err', 'Neon kanalı sığmıyor: harf çizgileri kanal için çok ince. "Kanal yolu"nu "Çizginin ortası" yapın, yüksekliği artırın ya da kalınlaştırın.']);
+        } else {
+          groove = gc(n1.subtract(n2));
+          path2 = gc(S.offset(-(p.neonInset + p.neonW / 2), 'Round', 2, Q_ROUND));
+        }
+        if (groove && !groove.isEmpty()) {
+          neonRing = groove;
+          cover = gc(cover.subtract(gc(gc(groove.extrude(p.neonD + 0.01)).translate([0, 0, -0.01]))));
+          neonLen = groove.area() / p.neonW;
+          const gcs = groove.decompose(); gcs.forEach(gc);
+          if (gcs.length > (useCenter ? comps.length : Spolys.length)) msgs.push(['warn', `Neon kanalı ${gcs.length} ayrı parçaya bölünüyor (dar boğazlar). Neonu bu yerlerde kesip kabloyla bağlamanız gerekir.`]);
+          const hr = Math.max(1.5, Math.min(2, p.neonW / 2 - 0.3));
+          const reach = gc(S.offset(-(p.wall + 0.3 + hr), 'Round', 2, Q_ROUND));
+          let best = null, bd = Infinity;
+          if (!reach.isEmpty()) {
+            const rp = reach.toPolygons();
+            for (const poly of path2.toPolygons()) for (const [x, y] of poly) {
+              const d = Math.hypot(x - tx, y - b.min[1]);
+              if (d < bd && pip(rp, x, y)) { bd = d; best = [x, y]; }
+            }
+          }
+          if (!best) msgs.push(['warn', 'Neon kablosu için kapakta delik yeri bulunamadı (kanal gövde duvarının üstüne denk geliyor). "Kenardan içeri" değerini artırın ya da harfi büyütün.']);
+          else {
+            cover = gc(cover.subtract(gc(gc(Manifold.cylinder(p.coverT + p.lipH + 2, hr, hr, 24)).translate([best[0], best[1], -1]))));
+            neonHole = { x: best[0], y: best[1], r: hr };
+          }
+        }
+      } else if (p.style === 'lace') {
+        stage = 'dantel';
+        const region = gc(S.offset(-(p.wall + p.clear + p.lipT + Math.max(0.8, p.laceBorder)), 'Round', 2, Q_ROUND));
+        if (region.isEmpty()) msgs.push(['warn', 'Dantel deseni için yüzey dar; kenar bandını azaltın ya da harfi büyütün.']);
+        else {
+          let holes = gc(lacePattern(region, p, gc).intersect(region));
+          holes = gc(gc(holes.offset(-0.35, 'Round', 2, Q_ROUND)).offset(0.35, 'Round', 2, Q_ROUND));
+          const bridge = p.laceP * (1 - p.laceR / 100);
+          if (bridge < 0.9) msgs.push(['warn', `Delikler arası köprü ${bridge.toFixed(1)} mm: 0,9 mm'nin altında kırılgan olur. Delik oranını azaltın.`]);
+          if (!holes.isEmpty()) cover = gc(cover.subtract(gc(gc(holes.extrude(p.coverT + 0.02)).translate([0, 0, -0.01]))));
+          msgs.push(['info', `Ön yüzde %${(holes.area() / Math.max(1, S.area()) * 100).toFixed(0)} açıklık var.`]);
+        }
+      }
+      const opaque = p.style === 'neon' || (p.style === 'lace' && p.laceOpaque);
+      coverSubs.push({ m: cover, look: opaque ? 'opaque' : 'lit', slot: opaque ? p.slotBody : p.slotCover, nm: '' });
+    }
+  }
+
+  let ledLen;
+  if (p.style === 'neon') ledLen = neonLen;
+  else if (p._panelText && !blade) {
+    const sp = Math.max(18, bodyH * 0.9);
+    ledLen = ledBase.area() / sp;
+    msgs.push(['info', `Kutunun tabanına LED şeridi yaklaşık ${sp.toFixed(0)} mm aralıklı sıralar halinde döşeyin (toplam ~${(ledLen / 1000).toFixed(2)} m).`]);
+  } else ledLen = perimeter(ledBase.toPolygons());
+
+  return {
+    S, b, W, H, D, bodyH, hasCover, inner, body, stand, standInfo, standY, holeMark, keyMarks, keyKL, posts,
+    ledZone, neonRing, neonHole, ledLen, coverSubs, backSubs, extras, bladeInfo,
+    toolMarks: { holes: tHoles, pins: tPins, balls: tBalls },
+  };
+}
+
+// Sığmayan parçayı nereden keseceğiz: en az malzemeden geçen dikey çizgiler
+function planCuts(pc, p, avoid) {
+  const lo = Math.min(p.bedX, p.bedY), hi = Math.max(p.bedX, p.bedY), m = 16;   // dizme boşluğu + desen payı
+  const across = Math.max(pc.H, pc.stand && pc.standY ? pc.standY[1] - pc.standY[0] : 0);
+  let usable;
+  if (across <= lo - m) usable = hi - m; else if (across <= hi - m) usable = lo - m; else return null;
+  const L = p.sleeveL, ext = pc.stand ? p.standMargin : 0;
+  const polys = pc.S.toPolygons(), x1 = pc.b.max[0];
+  const cuts = [];
+  let start = pc.b.min[0] - ext, guard = 0;
+  while (x1 + ext - start > usable && guard++ < 60) {
+    const xb = start + usable - L - 2, xa = start + (usable - L) * 0.45;
+    if (xb <= xa) return null;
+    let best = null;
+    for (let x = xa; x <= xb; x += 0.5) {
+      let c = colLength(polys, x) + 0.04 * (xb - x);
+      for (const [ax, ar] of avoid) if (Math.abs(x - ax) < ar + L + 3) c += 1000;
+      if (!best || c < best.c) best = { x, c };
+    }
+    cuts.push(best.x); start = best.x;
+  }
+  return cuts;
+}
+
+// Ek yeri geçme dili: soldaki parçanın iç duvarına kaynaşık, sağdakinin içine boşluklu girer
+function sleeveAt(pc, c, p, gc) {
+  const { CrossSection } = M;
+  const L = p.sleeveL, sw = Math.max(1.2, Math.min(2, p.wall)), clr = Math.max(0.15, p.clear);
+  const z0 = p.floor, z1 = pc.hasCover ? pc.bodyH - p.lipH - 0.6 : pc.bodyH - 0.6;
+  if (z1 - z0 < 3) return null;
+  const inner = pc.inner, bb = inner.bounds();
+  const rect = (a, w) => gc(CrossSection.square([w, bb.max[1] - bb.min[1] + 10]).translate([a, bb.min[1] - 5]));
+  const ringIn = gc(gc(inner.subtract(gc(inner.offset(-sw, 'Round', 2, Q_ROUND)))).intersect(rect(c - L, L)));
+  const ringOut = gc(gc(gc(inner.offset(-clr, 'Round', 2, Q_ROUND)).subtract(gc(inner.offset(-(clr + sw), 'Round', 2, Q_ROUND)))).intersect(rect(c - 2, L + 2)));
+  let s2 = gc(ringIn.add(ringOut));
+  if (s2.isEmpty()) return null;
+  const keep = s2.decompose().map(gc).filter((k) => { const kb = k.bounds(); return kb.min[0] < c - 0.5 && kb.max[0] > c + 1; });
+  if (!keep.length) return null;
+  s2 = gc(CrossSection.union(keep));
+  // dil tablaya kadar iner (havada çıkıntı kalmasın); sağdaki parçanın tabanında dile boşluklu yer açılır
+  const solidS = gc(s2.extrude(z1));
+  const slot2D = gc(gc(s2.intersect(rect(c - 0.01, L + 2))).offset(clr, 'Round', 2, Q_ROUND));
+  const slot = gc(gc(gc(slot2D.intersect(rect(c, L + 4))).extrude(z0 + 1.01)).translate([0, 0, -1]));
+  return { solid: solidS, slot };
+}
+
+const LIT_LOOK = new Set(['lit', 'dual', 'lace', 'perf', 'organic', 'tilt', 'curve', 'lightbox', 'blade']);
+
+// stilin gerektirdiği sabit ayarlar
+function normalizeParams(p) {
+  let tools = {};
+  try { tools = JSON.parse(p.tools || '{}') || {}; } catch {}
+  p = { ...p, _tools: tools };
+  const st = p.style;
+  if (st === 'halo') p = { ...p, usage: 'wall', coverType: 'none', cable: 'none' };
+  if (['neon', 'lace', 'lightbox', 'blade'].includes(st)) p = { ...p, coverType: 'lip' };
+  if (st === 'neon') p = { ...p, coverT: Math.max(p.coverT, p.neonD + 1.2) };
+  if (st === 'lace') p = { ...p, coverT: Math.max(p.coverT, 1.6) };
+  if (st === 'tilt') p = { ...p, usage: 'stand', stand: true, flatCut: Math.max(1, p.flatCut) };
+  if (st === 'curve') p = { ...p, usage: 'stand', splitMode: 'letters', flatCut: Math.max(1, p.flatCut) };
+  if (st === 'lightbox' || st === 'blade') p = { ...p, splitMode: 'one', bar: false, bridge: false };
+  if (st === 'blade') p = { ...p, usage: 'blade', cable: 'none' };
+  if (['perf', 'organic', 'halo', 'blade'].includes(st)) p = { ...p, pattern: 'none' };
+  if (st !== 'lightbox' && st !== 'blade' && p.usage === 'blade') p = { ...p, usage: 'wall' };
+  return p;
+}
+
+async function build(p) {
+  const { CrossSection, Manifold } = M;
+  const garbage = [];
+  const gc = (o) => { garbage.push(o); return o; };
+  try {
+    p = normalizeParams(p);
+    const st = p.style;
+    const patOn = p.pattern && p.pattern !== 'none';
+    if (patOn && p.patMode === 'deboss') p = { ...p, wall: p.wall + Math.max(0, p.patD) };   // oluk dibinde seçilen duvar kalsın
+    stage = 'şekil';
+    const { groups: g0, msgs } = await buildShape(p, gc);
+    let groups = g0;
+    if (patOn && p.patD > 0.5) msgs.push(['warn', `Desen derinliği ${p.patD} mm: 0,5 mm'nin üstünde dilimleyici her kabartmayı ayrı basar, baskı süresi 2–3 katına çıkar ve çok sayıda geri çekme olur. 0,4 mm önerilir.`]);
+    if (patOn && p.patMode === 'deboss') msgs.push(['info', `Oyma için duvar ${p.wall.toFixed(1)} mm'ye kalınlaştırıldı (oluk dibinde ${(p.wall - p.patD).toFixed(1)} mm kalır).`]);
+    if (st === 'neon') msgs.push(['info', `Neon kanalı için kapak ${p.coverT.toFixed(1)} mm yapıldı (oluk dibinde ${(p.coverT - p.neonD).toFixed(1)} mm kalır). Kapağı opak, gövde renginde basın.`]);
+    if (st === 'lightbox' || st === 'blade') {
+      const T = groups[0].S;
+      const Sb = boxOutline(T, p, gc, msgs, st === 'blade');
+      groups = [{ S: Sb, label: '' }];
+      p = { ...p, _panelText: T, _blade: st === 'blade' };
+    }
+    const blade = st === 'blade';
+    const curve = st === 'curve';
+    const pPiece = curve ? { ...p, stand: false } : p;
+
+    // her lamba ayrı hesaplanır; aynı mesajlar harf adlarıyla birleştirilir
+    const multi = groups.length > 1;
+    const merged = new Map();
+    const pieces = [];
+    for (const g of groups) {
+      stage = 'parça ' + g.label;
+      const pm = [];
+      const pc = buildPiece(g.S, pPiece, gc, pm);
+      pc.label = g.label;
+      for (const [l, t] of pm) {
+        const k = l + '|' + t;
+        if (!merged.has(k)) merged.set(k, { l, t, labels: [] });
+        if (multi) merged.get(k).labels.push(g.label);
+      }
+      pieces.push(pc);
+    }
+    for (const { l, t, labels } of merged.values()) msgs.push([l, labels.length ? `${labels.join(', ')}: ${t}` : t]);
+
+    // tablaya sığmayanları böl, parçaları mesh'e çevir
+    stage = 'bölme';
+    const fits = (w, h) => (w <= p.bedX - 14 && h <= p.bedY - 14) || (h <= p.bedX - 14 && w <= p.bedY - 14);
+    const BIG = 4000;
+    const solid = (cs) => gc(gc(cs.extrude(BIG)).translate([0, 0, -BIG / 2]));
+    const strip = (a, c) => gc(CrossSection.square([c - a, BIG]).translate([a, -BIG / 2]));
+    const dovetailLeft = (c, ycs, hw) => {
+      let r = strip(-BIG / 2, c);
+      const nw = hw * 0.6, tl = 6;
+      if (hw >= 4) for (const yc of ycs) r = gc(r.add(gc(CrossSection.nonZero([[[c - 1, yc - nw / 2], [c, yc - nw / 2], [c + tl, yc - hw / 2], [c + tl, yc + hw / 2], [c, yc + nw / 2], [c - 1, yc + nw / 2]]]))));
+      return r;
+    };
+    const splitStand = (m, cuts, ycsFor, hw) => {
+      if (!cuts.length) return [m];
+      const out = [], clr = Math.max(0.15, p.clear);
+      let prev = null;
+      for (let i = 0; i <= cuts.length; i++) {
+        let reg = i < cuts.length ? dovetailLeft(cuts[i], ycsFor(cuts[i]), hw) : strip(-BIG / 2, BIG / 2);
+        if (prev) reg = gc(reg.subtract(gc(prev.offset(clr, 'Round', 2, Q_ROUND))));
+        const q = gc(m.intersect(solid(reg)));
+        if (!q.isEmpty()) out.push(q);
+        prev = i < cuts.length ? dovetailLeft(cuts[i], ycsFor(cuts[i]), hw) : null;
+      }
+      return out;
+    };
+    const manualCuts = (Array.isArray(p._tools.cuts) ? p._tools.cuts : []).filter((x) => typeof x === 'number');
+    const parts = [], asm = [];
+    let vol = 0, tris = 0, ledLen = 0;
+    const bnd = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    const addPart = (o) => { o.key = 'p' + parts.length; parts.push(o); return o; };
+    for (const pc of pieces) {
+      const pre = pc.label ? pc.label + ': ' : '';
+      const sY = pc.standY ? pc.standY[1] - pc.standY[0] : 0;
+      const ok = fits(pc.W, pc.H) && (!pc.stand || fits(pc.W + 2 * p.standMargin + 1, sY));
+      let cuts = manualCuts.filter((x) => x > pc.b.min[0] + 5 && x < pc.b.max[0] - 5).sort((a, c) => a - c);
+      if (cuts.length) msgs.push(['info', `${pre}Elle seçilen ${cuts.length} yerden kesildi (soldan ${cuts.map((x) => (x - pc.b.min[0]).toFixed(0)).join(', ')} mm).`]);
+      else if (!ok) {
+        if (!p.autoSplit) msgs.push(['err', `${pre}Parça (${pc.W.toFixed(0)}×${pc.H.toFixed(0)} mm) ${p.bedX}×${p.bedY} tablaya sığmıyor. "Tablaya sığmayanı böl"ü açın ya da yüksekliği azaltın.`]);
+        else {
+          const avoid = [];
+          if (pc.holeMark) avoid.push([pc.holeMark.x, pc.holeMark.r]);
+          for (const k of pc.keyMarks) avoid.push([k[0], p.headD / 2]);
+          for (const q of pc.posts) avoid.push([q[0], p.postD / 2]);
+          for (const q of pc.toolMarks.pins) avoid.push([q[0], p.pinD / 2 + 2.4]);
+          for (const q of pc.toolMarks.balls) avoid.push([q[0], p.ballD / 2 + 3]);
+          if (pc.neonHole) avoid.push([pc.neonHole.x, pc.neonHole.r]);
+          const c = planCuts(pc, p, avoid);
+          if (!c) { msgs.push(['err', `${pre}Parça ${pc.H.toFixed(0)} mm yüksekliğiyle tablaya hiçbir yönde sığmıyor. Yüksekliği ${Math.max(p.bedX, p.bedY) - 16} mm'nin altına indirin.`]); }
+          else {
+            cuts = c;
+            msgs.push(['info', `${pre}${cuts.length + 1} parçaya bölündü (soldan ${cuts.map((x) => (x - pc.b.min[0]).toFixed(0)).join(', ')} mm'den). Parçaları geçme diliyle birleştirip yapıştırın.`]);
+          }
+        }
+      }
+      // gövde parçaları
+      const xs = [-BIG / 2, ...cuts, BIG / 2];
+      const bodies = [];
+      const sleeves = cuts.map((c, i) => {
+        const sl = blade ? null : sleeveAt(pc, c, p, gc);
+        if (!sl && !blade) msgs.push(['warn', `${pre}${i + 1}. ek yerine geçme dili eklenemedi; parçaları düz yapıştırın.`]);
+        return sl;
+      });
+      for (let i = 0; i + 1 < xs.length; i++) {
+        let m = gc(pc.body.intersect(solid(strip(xs[i], xs[i + 1]))));
+        if (i > 0 && sleeves[i - 1]) m = gc(m.subtract(sleeves[i - 1].slot));
+        if (i < cuts.length && sleeves[i]) m = gc(m.add(sleeves[i].solid));
+        if (!m.isEmpty()) bodies.push(m);
+      }
+      // kapaklar: ek yeri yarım dil kayık, gövde ek yerini örtsün
+      const cx = [-BIG / 2, ...cuts.map((c) => c + p.sleeveL / 2), BIG / 2];
+      const splitSubs = (subs) => {
+        const out = [];
+        for (let i = 0; i + 1 < cx.length; i++) {
+          const s = subs.map((o) => ({ ...o, m: cuts.length ? gc(o.m.intersect(solid(strip(cx[i], cx[i + 1])))) : o.m })).filter((o) => !o.m.isEmpty());
+          if (s.length) out.push(s);
+        }
+        return out;
+      };
+      const frontSets = pc.coverSubs.length ? splitSubs(pc.coverSubs) : [];
+      const backSets = pc.backSubs.length ? splitSubs(pc.backSubs) : [];
+      // stand: kenar paylarında kırlangıç geçme
+      const stands = [];
+      if (pc.stand) {
+        const mg = p.standMargin;
+        stands.push(...splitStand(pc.stand, cuts, () => [(pc.standY[0] - 0.3) / 2, pc.D + mg / 2], Math.min(10, mg - 3)));
+      }
+
+      const base = pc.label ? trSlug(pc.label) || 'p' : '';
+      const nm = (kind, i, n) => [base, kind, n > 1 ? String(i + 1) : ''].filter(Boolean).join('-');
+      const A = {
+        label: pc.label, bodyH: pc.bodyH, D: pc.D, holeMark: pc.holeMark, keyMarks: pc.keyMarks, keyKL: pc.keyKL, posts: pc.posts, neonHole: pc.neonHole,
+        standInfo: pc.standInfo, bladeInfo: pc.bladeInfo, toolMarks: pc.toolMarks, cuts,
+        bounds: { x0: pc.b.min[0], y0: pc.b.min[1], x1: pc.b.max[0], y1: pc.b.max[1] },
+        outline: pc.S.toPolygons(), bodies: [], coverAsms: [], stands: [], extras: [],
+        ledTris: pc.ledZone ? triangulate2D(pc.ledZone) : null, neonTris: pc.neonRing ? triangulate2D(pc.neonRing) : null,
+      };
+      bodies.forEach((m, i) => {
+        const a = meshToArrays(m); vol += m.volume(); tris += m.numTri(); A.bodies.push(a);
+        addPart({ kind: 'body', name: nm('govde', i, bodies.length), mesh: a, bb: bboxOf(a), slot: p.slotBody });
+      });
+      const coverPart = (subs, i, n, back) => {
+        const subA = subs.map((o) => {
+          vol += o.m.volume(); tris += o.m.numTri();
+          const asmM = back ? gc(o.m.translate([0, 0, -p.coverT])) : gc(gc(o.m.mirror([0, 0, 1])).translate([0, 0, pc.bodyH + p.coverT]));
+          A.coverAsms.push({ a: meshToArrays(asmM), look: o.look, dir: back ? -1 : 1 });
+          const a = meshToArrays(back ? o.m : gc(o.m.mirror([0, 1, 0])));
+          return { mesh: a, slot: o.slot, nm: o.nm, look: o.look, bb: bboxOf(a) };
+        });
+        const bb = subA.reduce((s, q) => ({ x0: Math.min(s.x0, q.bb.x0), y0: Math.min(s.y0, q.bb.y0), x1: Math.max(s.x1, q.bb.x1), y1: Math.max(s.y1, q.bb.y1) }), { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+        const name = nm(back ? 'arka-panel' : (p._panelText ? 'on-panel' : 'kapak'), i, n);
+        if (subA.length === 1) addPart({ kind: 'cover', name, mesh: subA[0].mesh, bb, slot: subA[0].slot, look: subA[0].look });
+        else addPart({ kind: 'cover', name, mesh: subA[0].mesh, bb, slot: subA[0].slot, subs: subA });
+      };
+      frontSets.forEach((s, i) => coverPart(s, i, frontSets.length, false));
+      backSets.forEach((s, i) => coverPart(s, i, backSets.length, true));
+      stands.forEach((m, i) => {
+        const a = meshToArrays(m); vol += m.volume(); tris += m.numTri(); A.stands.push(a);
+        addPart({ kind: 'stand', name: nm('stand', i, stands.length), mesh: a, bb: bboxOf(a), slot: p.slotBody });
+      });
+      pc.extras.forEach((e, i) => {
+        const a = meshToArrays(e.m); vol += e.m.volume(); tris += e.m.numTri();
+        A.extras.push(meshToArrays(gc(e.m.translate([e.x, e.y, e.z]))));
+        addPart({ kind: 'extra', name: nm('bilya-pabucu', i, pc.extras.length), mesh: a, bb: bboxOf(a), slot: p.slotBody });
+      });
+      ledLen += pc.ledLen;
+      bnd.x0 = Math.min(bnd.x0, pc.b.min[0]); bnd.y0 = Math.min(bnd.y0, pc.b.min[1]);
+      bnd.x1 = Math.max(bnd.x1, pc.b.max[0]); bnd.y1 = Math.max(bnd.y1, pc.b.max[1]);
+      asm.push(A);
+    }
+
+    // kavisli dizilim: harfler yay üzerinde, ortak yay biçimli stand
+    const globalStands = [];
+    if (curve) {
+      stage = 'yay standı';
+      const R = Math.max(80, p.curveR) * (p.curveDir === 'concave' ? -1 : 1);
+      const xmid = (bnd.x0 + bnd.x1) / 2, mg = p.standMargin, T = p.standT, pd = Math.min(p.slotD, T - 1.5);
+      const bases = [], pockets = [], foots = [];
+      pieces.forEach((pc, k) => {
+        const A = asm[k];
+        const xc = (pc.b.min[0] + pc.b.max[0]) / 2, phi = (xc - xmid) / R;
+        const P = [xmid + R * Math.sin(phi), R * (1 - Math.cos(phi))];
+        A.pose = { xc, phi, px: P[0], py: P[1], lift: T - pd };
+        const sb = gc(pc.S.intersect(gc(CrossSection.square([pc.W + 2, 0.6]).translate([pc.b.min[0] - 1, pc.b.min[1]])))).bounds();
+        const x0 = sb.min[0] - xc, x1 = sb.max[0] - xc;
+        const place = (cs) => gc(gc(cs.rotate(phi * 180 / Math.PI)).translate(P));
+        let bs = gc(CrossSection.square([x1 - x0 + 2 * mg, pc.D + 2 * mg]).translate([x0 - mg, -pc.D - mg]));
+        const rr = Math.min(6, mg - 0.5);
+        if (rr > 0.5) bs = gc(gc(bs.offset(-rr, 'Miter')).offset(rr, 'Round', 2, Q_ROUND));
+        bases.push(place(bs));
+        pockets.push(place(gc(CrossSection.square([x1 - x0 + 0.8, pc.D + 0.6]).translate([x0 - 0.4, -pc.D - 0.3]))));
+        if (p.cable === 'back' && pc.holeMark) {
+          const nw = p.holeD + 2, hx = pc.holeMark.x - xc;
+          pockets.push(place(gc(CrossSection.square([nw, mg + 1]).translate([hx - nw / 2, 0]))));
+        }
+        foots.push(place(gc(CrossSection.square([x1 - x0, pc.D]).translate([x0, -pc.D]))).bounds());
+      });
+      const band = [...bases];
+      for (let k = 0; k + 1 < bases.length; k++) band.push(gc(CrossSection.hull([bases[k], bases[k + 1]])));
+      const stand2D = gc(CrossSection.union(band));
+      const sm = gc(gc(stand2D.extrude(T)).subtract(gc(gc(gc(CrossSection.union(pockets)).extrude(pd + 1)).translate([0, 0, T - pd]))));
+      // tablaya sığmazsa harf aralarından böl
+      const fitX = (a, c) => { const q = gc(stand2D.intersect(strip(a, c))); if (q.isEmpty()) return true; const qb = q.bounds(); return fits(qb.max[0] - qb.min[0] + 8, qb.max[1] - qb.min[1]); };
+      const cands = [];
+      for (let k = 0; k + 1 < foots.length; k++) cands.push((foots[k].max[0] + foots[k + 1].min[0]) / 2);
+      const sCuts = [];
+      let start = -BIG / 2;
+      for (let k = 0; k < cands.length; k++) {
+        const next = k + 1 < cands.length ? cands[k + 1] : BIG / 2;
+        if (!fitX(start, next)) { sCuts.push(cands[k]); start = cands[k]; }
+      }
+      const ycsFor = (c) => { const q = gc(stand2D.intersect(gc(CrossSection.square([0.6, BIG]).translate([c - 0.3, -BIG / 2])))); if (q.isEmpty()) return []; const qb = q.bounds(); return [(qb.min[1] + qb.max[1]) / 2]; };
+      const segs = splitStand(sm, sCuts, ycsFor, Math.min(10, (pieces[0].D + 2 * mg) / 3));
+      segs.forEach((m, i) => {
+        const a = meshToArrays(m); vol += m.volume(); tris += m.numTri(); globalStands.push(a);
+        addPart({ kind: 'stand', name: 'yay-stand' + (segs.length > 1 ? '-' + (i + 1) : ''), mesh: a, bb: bboxOf(a), slot: p.slotBody });
+      });
+      if (!fitX(-BIG / 2, BIG / 2)) msgs.push(['info', `Yay biçimli stand ${segs.length} parçaya bölündü; parçalar kırlangıçla birleşir.`]);
+      msgs.push(['info', `Harfler ${Math.abs(R).toFixed(0)} mm yarıçaplı yay üzerine dizildi (${R > 0 ? 'dışa bombeli' : 'içe kavisli'}).`]);
+    }
+
+    const r = { p, msgs, pieces: asm, parts, bounds: bnd, globalStands };
+    r.layout = layoutPlates(r);
+    if (r.layout.over.length) msgs.push(['err', `${r.layout.over.length} parça tablaya sığmıyor: ${r.layout.over.map((q) => q.name).join(', ')}.`]);
+
+    // LED gücü ve adaptör
+    const pw = ledPower(ledLen, p);
+    if (pw.V === 5 && pw.m > 2) msgs.push(['warn', `5 V şerit ${pw.m.toFixed(1)} m: 2 m'nin üstünde uca doğru ışık sönükleşir ve USB yetmez. 12 V şerit önerilir.`]);
+    if (pw.V === 12 && pw.m > 5) msgs.push(['info', '12 V şerit 5 m\'den uzun: şeridi iki ucundan besleyin ya da 24 V şerit kullanın.']);
+    if (pw.V === 24 && pw.m > 10) msgs.push(['info', '24 V şerit 10 m\'den uzun: şeridi iki ucundan besleyin.']);
+    if (pieces.length > 1) msgs.push(['info', `${pieces.length} ayrı lamba: kablolarını arkada bir klemenste birleştirip tek ${pw.V} V adaptöre bağlayabilirsiniz.`]);
+
+    r.stats = {
+      W: bnd.x1 - bnd.x0, H: bnd.y1 - bnd.y0, D: p.depth, bodyH: pieces[0].bodyH,
+      lamps: pieces.length, nParts: parts.length, plates: r.layout.plates.length,
+      ledLen, pw, grams: vol / 1000 * 1.24, tris,
+    };
+    if (!msgs.some((m) => m[0] === 'warn' || m[0] === 'err')) msgs.unshift(['ok', 'Sorun görünmüyor. Baskıya hazır.']);
+    return r;
+  } finally {
+    for (const o of garbage) { try { o.delete(); } catch {} }
+  }
+}
+
+const PSU_A = [1, 1.5, 2, 3, 4, 5, 6.5, 8.5, 10, 12.5, 16.5, 20, 25, 30, 40, 50];
+function ledPower(lenMm, p) {
+  const m = lenMm / 1000, V = parseFloat(p.ledV) || 12, W = m * Math.max(0, p.ledWm || 0), A = W / V;
+  const need = A * 1.25;                          // %25 pay
+  const psuA = PSU_A.find((x) => x >= need) || Math.ceil(need);
+  return { m, V, W, A, psuA, psuW: psuA * V };
+}
+
+// Parçaları tablalara diz (raf yöntemi); renk ayrımı açıksa her AMS slotu ayrı tablalarda
+function layoutPlates(r) {
+  const p = r.p, gap = 6, BW = p.bedX, BH = p.bedY;
+  const slots = [...new Set(r.parts.map((q) => q.slot))];
+  const sets = p.plateSep && slots.length > 1 ? slots.map((s) => r.parts.filter((q) => q.slot === s)) : [r.parts];
+  const plates = [], over = [];
+  const place = (pl, o, part) => {
+    const [w, h, rot] = o;
+    for (const s of pl.shelves) if (s.x + w <= BW - gap && h <= s.h) { pl.items.push({ part, x: s.x, y: s.y, w, h, rot }); s.x += w + gap; return true; }
+    const last = pl.shelves[pl.shelves.length - 1];
+    const y = last ? last.y + last.h + gap : gap;
+    if (y + h <= BH - gap && gap + w <= BW - gap) { pl.shelves.push({ y, h, x: gap + w + gap }); pl.items.push({ part, x: gap, y, w, h, rot }); return true; }
+    return false;
+  };
+  for (const set of sets) {
+    const first = plates.length;
+    const items = set.map((part) => ({ part, w: part.bb.x1 - part.bb.x0, h: part.bb.y1 - part.bb.y0 }))
+      .sort((a, c) => Math.min(c.w, c.h) - Math.min(a.w, a.h) || c.w * c.h - a.w * a.h);
+    for (const it of items) {
+      const Lg = Math.max(it.w, it.h), Sm = Math.min(it.w, it.h);
+      const opts = [[Lg, Sm, it.w < it.h], [Sm, Lg, it.w >= it.h]].filter(([w, h]) => w <= BW - 2 * gap && h <= BH - 2 * gap);
+      if (!opts.length) { over.push(it.part); plates.push({ items: [{ part: it.part, x: gap, y: gap, w: it.w, h: it.h, rot: false }], shelves: [], over: true }); continue; }
+      let done = false;
+      for (let k = first; k < plates.length && !done; k++) {
+        if (plates[k].over) continue;
+        for (const o of opts) if (place(plates[k], o, it.part)) { done = true; break; }
+      }
+      if (!done) { const pl = { items: [], shelves: [] }; plates.push(pl); for (const o of opts) if (place(pl, o, it.part)) break; }
+    }
+  }
+  for (const pl of plates) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const it of pl.items) { x0 = Math.min(x0, it.x); y0 = Math.min(y0, it.y); x1 = Math.max(x1, it.x + it.w); y1 = Math.max(y1, it.y + it.h); }
+    const dx = (BW - (x1 - x0)) / 2 - x0, dy = (BH - (y1 - y0)) / 2 - y0;
+    for (const it of pl.items) {
+      const bb = it.part.bb, cx = it.x + dx + it.w / 2, cy = it.y + dy + it.h / 2;
+      const rc = it.rot ? [-(bb.y0 + bb.y1) / 2, (bb.x0 + bb.x1) / 2] : [(bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2];
+      it.tx = cx - rc[0]; it.ty = cy - rc[1];
+    }
+  }
+  return { plates, over };
+}
+
+function triangulate2D(cs) {
+  const polys = cs.toPolygons();
+  const flat = [];
+  for (const poly of polys) for (const v of poly) flat.push(v);
+  const tris = M.triangulate(polys, 1e-6);
+  const pos = new Float32Array(tris.length * 9);
+  let k = 0;
+  for (const t of tris) for (const i of t) { pos[k++] = flat[i][0]; pos[k++] = flat[i][1]; pos[k++] = 0; }
+  return pos;
+}
+
+// ---------------------------------------------------------------- three.js
+const container = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+container.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeceef3);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 20000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a909c, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-300, -500, 700); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.55); fill.position.set(400, 300, 200); scene.add(fill);
+let grid = null;
+function makeGrid(size) {
+  if (grid) { scene.remove(grid); grid.geometry.dispose(); }
+  const dark = document.documentElement.classList.contains('dark') || $('glow').checked;
+  const n = Math.max(10, Math.round(size / 20));
+  grid = new THREE.GridHelper(n * 20, n, dark ? 0x3a404a : 0xb3bac6, dark ? 0x272b33 : 0xd5dae2);
+  grid.rotation.x = Math.PI / 2; grid.position.z = -0.6;
+  scene.add(grid);
+}
+
+const root = new THREE.Group(); scene.add(root);
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.75, metalness: 0, flatShading: true });
+const coverMat = new THREE.MeshStandardMaterial({ color: 0xdfe6ff, roughness: 0.5, transparent: true, opacity: 0.88, flatShading: true });
+const ledMat = new THREE.MeshBasicMaterial({ color: 0x1fa971, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+const holeMat = new THREE.MeshBasicMaterial({ color: 0xe0453c, side: THREE.DoubleSide });
+const standMat = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, roughness: 0.85, side: THREE.DoubleSide });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 });
+const neonMat = new THREE.MeshBasicMaterial({ color: 0xff3fa4, side: THREE.DoubleSide });
+const wallMat = new THREE.MeshStandardMaterial({ color: 0xc5cad3, roughness: 0.95, side: THREE.DoubleSide });
+const markMat = {
+  hole: new THREE.MeshBasicMaterial({ color: 0xe0453c, side: THREE.DoubleSide, depthTest: false, transparent: true }),
+  pin: new THREE.MeshBasicMaterial({ color: 0xf08c00, side: THREE.DoubleSide, depthTest: false, transparent: true }),
+  ball: new THREE.MeshBasicMaterial({ color: 0x3d5afe, side: THREE.DoubleSide, depthTest: false, transparent: true }),
+  cut: new THREE.MeshBasicMaterial({ color: 0x9c36b5, side: THREE.DoubleSide, transparent: true, opacity: 0.8, depthTest: false }),
+};
+
+function geomFrom(a) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(a.pos, 3));
+  g.setIndex(new THREE.BufferAttribute(a.idx, 1));
+  g.computeVertexNormals();
+  return g;
+}
+
+function clearGroup(g) {
+  for (const c of [...g.children]) {
+    g.remove(c);
+    c.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  }
+}
+
+let fitDone = false;
+function flatMesh(tris, z, mat) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(tris, 3));
+  const m = new THREE.Mesh(g, mat); m.position.z = z; return m;
+}
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function renderResult(r) {
+  clearGroup(root);
+  if (!r) return;
+  const p = r.p;
+  bodyMat.color.set($('bodyColor').value);
+  const glowOn = $('glow').checked;
+  const led = new THREE.Color($('ledColor').value);
+  coverMat.emissive.copy(glowOn ? led : new THREE.Color(0));
+  coverMat.emissiveIntensity = glowOn ? 0.85 : 0;
+  coverMat.color.set(glowOn ? led.clone().lerp(new THREE.Color(0xffffff), 0.6) : 0xdfe6ff);
+  neonMat.color.copy(glowOn ? led.clone().lerp(new THREE.Color(0xffffff), 0.3) : led.clone().multiplyScalar(0.6));
+  scene.background.set(glowOn ? 0x0d0f13 : cssVar('--bg') || '#eceef3');
+  const ex = parseFloat($('explode').value);
+  $('explodeV').textContent = ex + ' mm';
+  const usage = p.usage, H = r.bounds.y1 - r.bounds.y0, Wt = r.bounds.x1 - r.bounds.x0;
+  const edges = p.pattern === 'none' && p.style !== 'organic' && p.style !== 'perf';
+  const vis = { body: $('layBody').checked, cover: $('layCover').checked, stand: $('layStand').checked, marks: $('layMarks').checked && !MUSTERI, led: $('showLed').checked };
+  const litStyle = LIT_LOOK.has(p.style);
+  makeGrid(Math.max(Wt, H) * 3 + 200);
+  grid.visible = view === 'asm';
+
+  if (view === 'asm') {
+    const nP = r.pieces.length;
+    let nL = 0;
+    for (const pc of r.pieces) {
+      const grp = new THREE.Group();
+      grp.userData.piece = pc;
+      if (vis.body) for (const a of pc.bodies) {
+        const g = geomFrom(a); grp.add(new THREE.Mesh(g, bodyMat));
+        if (edges && a.idx.length / 3 < 150000) grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 35), edgeMat));
+      }
+      if (vis.cover) for (const c of pc.coverAsms) { const m = new THREE.Mesh(geomFrom(c.a), c.look === 'lit' ? coverMat : bodyMat); m.position.z = ex * c.dir; grp.add(m); }
+      if (vis.stand) for (const a of pc.extras) { const m = new THREE.Mesh(geomFrom(a), standMat); m.position.z = -ex; grp.add(m); }
+      if (pc.ledTris && vis.led && p.style !== 'neon') grp.add(flatMesh(pc.ledTris, p.floor + 0.05, ledMat));
+      if (pc.neonTris) grp.add(flatMesh(pc.neonTris, p.depth - p.neonD * 0.3 + ex, neonMat));
+      const cx = (pc.bounds.x0 + pc.bounds.x1) / 2, cy = (pc.bounds.y0 + pc.bounds.y1) / 2;
+      if (glowOn && nL < 12) {
+        if (p.style === 'halo') {
+          const pts = pc.posts.length ? pc.posts : [[cx, cy]];
+          for (const [x, y] of pts) { if (nL >= 12) break; const pl = new THREE.PointLight(led, 2500, 0, 2); pl.position.set(x, y, pc.bodyH + p.postL * 0.55); grp.add(pl); nL++; }
+        } else if (litStyle) { const pl = new THREE.PointLight(led, 2.5 / Math.min(nP, 8), 0, 0); pl.position.set(cx, cy, pc.bodyH * 0.6); grp.add(pl); nL++; }
+      }
+      if (vis.marks) { addHoleMark(grp, pc, p); addToolMarks(grp, pc, p); }
+      let holder = grp;
+      if (usage !== 'flat') {
+        grp.rotation.x = Math.PI / 2;                 // dik: ön yüz -Y'ye bakar
+        const si = pc.standInfo;
+        if (pc.pose) {
+          grp.position.set(-pc.pose.xc, 0, -pc.bounds.y0 + pc.pose.lift);
+          holder = new THREE.Group(); holder.add(grp);
+          holder.position.set(pc.pose.px, pc.pose.py, 0); holder.rotation.z = pc.pose.phi;
+        } else if (si && si.tilt > 0) {
+          grp.position.z = -pc.bounds.y0;
+          holder = new THREE.Group(); holder.add(grp);
+          holder.position.z = si.zb; holder.rotation.x = -si.tilt;
+        } else {
+          const lift = si ? si.zb : 0;
+          grp.position.z = -(usage === 'stand' ? pc.bounds.y0 : r.bounds.y0) + lift + (usage === 'blade' ? 40 : 0);
+        }
+        if (p.style === 'halo') { grp.scale.z = -1; grp.position.y = -(pc.bodyH + p.postL); }
+      }
+      if (vis.stand) for (const a of pc.stands) { const sm = new THREE.Mesh(geomFrom(a), standMat); sm.scale.y = -1; root.add(sm); }
+      root.add(holder);
+    }
+    if (vis.stand) for (const a of r.globalStands || []) root.add(new THREE.Mesh(geomFrom(a), standMat));
+    if (usage === 'wall') {
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(Wt * 1.8, H * 2.2), wallMat);
+      wall.rotation.x = Math.PI / 2; wall.position.set((r.bounds.x0 + r.bounds.x1) / 2, 0.6, H / 2); root.add(wall);
+    } else if (usage === 'blade') {
+      const bi = r.pieces[0].bladeInfo;
+      if (bi) {
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(H * 3, H * 2.4), wallMat);
+        wall.rotation.y = Math.PI / 2; wall.position.set(bi.fx - 0.3, -p.depth / 2, 40 + H / 2); root.add(wall);
+      }
+    }
+  } else {
+    const L = r.layout, stride = p.bedX + 40, n = L.plates.length;
+    const bedC = document.documentElement.classList.contains('dark') ? 0x2a2e35 : 0xdde1e8;
+    L.plates.forEach((pl, i) => {
+      const ox = i * stride - (n - 1) * stride / 2;
+      const bed = new THREE.Mesh(new THREE.PlaneGeometry(p.bedX, p.bedY),
+        new THREE.MeshStandardMaterial({ color: pl.over ? 0xe8b4b0 : bedC, roughness: 0.9 }));
+      bed.position.set(ox, 0, -0.3); root.add(bed);
+      const bedEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(p.bedX, p.bedY)),
+        new THREE.LineBasicMaterial({ color: 0x8a93a3 }));
+      bedEdge.position.set(ox, 0, -0.2); root.add(bedEdge);
+      for (const it of pl.items) {
+        const subs = it.part.subs || [{ mesh: it.part.mesh, look: it.part.look }];
+        for (const s of subs) {
+          const mat = it.part.kind === 'cover' ? (s.look === 'lit' ? coverMat : bodyMat) : (it.part.kind === 'stand' || it.part.kind === 'extra') ? standMat : bodyMat;
+          const m = new THREE.Mesh(geomFrom(s.mesh), mat);
+          m.rotation.z = it.rot ? Math.PI / 2 : 0;
+          m.position.set(ox + it.tx - p.bedX / 2, it.ty - p.bedY / 2, 0);
+          root.add(m);
+        }
+      }
+    });
+  }
+  if (!fitDone) { fitCamera(r); fitDone = true; }
+}
+
+function addHoleMark(grp, pc, p) {
+  const h = pc.holeMark;
+  if (h) {
+    const g = new THREE.CylinderGeometry(h.r, h.r, h.dir === 'z' ? p.floor + 0.4 : p.wall + 0.4, 24);
+    const m = new THREE.Mesh(g, holeMat);
+    if (h.dir === 'z') { m.rotation.x = Math.PI / 2; m.position.set(h.x, h.y, p.floor / 2); }
+    else { m.position.set(h.x, h.y + p.wall / 2, h.z); }
+    grp.add(m);
+  }
+  for (const [x, y] of pc.keyMarks || []) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(p.headD / 2, p.headD / 2 + 1, 24), holeMat);
+    m.position.set(x, y, p.floor + 0.1); grp.add(m);
+  }
+}
+// araç işaretleri ön yüzde görünür (konumu gösterir)
+function addToolMarks(grp, pc, p) {
+  const z = (pc.D || p.depth) + 0.6, tm = pc.toolMarks || {};
+  const ring = (x, y, r, mat) => { const m = new THREE.Mesh(new THREE.RingGeometry(r * 0.55, r, 28), mat); m.position.set(x, y, z); m.renderOrder = 5; grp.add(m); };
+  for (const [x, y] of tm.holes || []) ring(x, y, Math.max(2.5, p.toolHoleD / 2 + 1), markMat.hole);
+  for (const [x, y] of tm.pins || []) ring(x, y, p.pinD / 2 + 2.4, markMat.pin);
+  for (const [x, y] of tm.balls || []) ring(x, y, p.ballD / 2 + 2.5, markMat.ball);
+  for (const c of pc.cuts || []) {
+    const h = pc.bounds.y1 - pc.bounds.y0 + 16;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, h), markMat.cut);
+    m.position.set(c, (pc.bounds.y0 + pc.bounds.y1) / 2, z); m.renderOrder = 5; grp.add(m);
+  }
+}
+
+function fitCamera(r) {
+  const w = r.bounds.x1 - r.bounds.x0, h = r.bounds.y1 - r.bounds.y0;
+  const cxw = (r.bounds.x0 + r.bounds.x1) / 2;
+  const nP = r.layout ? r.layout.plates.length : 1;
+  const asp = camera.aspect || 1.6;
+  const size = view === 'print' ? Math.max(Math.min(nP, 4) * (r.p.bedX + 40) / asp, r.p.bedY) * 1.45 : Math.max(w / Math.min(asp, 1.8), h) * 1.3;
+  const dist = size / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.25;
+  if (view === 'asm' && r.p.usage === 'flat') {
+    controls.target.set(cxw, 0, r.p.depth / 2);
+    camera.position.set(cxw + dist * 0.2, -dist * 0.8, dist * 0.75);
+  } else if (view === 'asm') {
+    const zc = h / 2 + (r.p.usage === 'blade' ? 40 : 0);
+    controls.target.set(cxw, 0, zc);
+    camera.position.set(cxw + dist * 0.35, -dist, zc + dist * 0.3);
+  } else {
+    controls.target.set(0, 0, 0);
+    camera.position.set(0, -dist * 0.55, dist * 0.85);
+  }
+  controls.update();
+}
+
+function resize() {
+  const w = container.clientWidth, h = container.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(container);
+resize();
+(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+
+function setView(v) {
+  view = v;
+  $('vAsm').classList.toggle('on', v === 'asm');
+  $('vPrint').classList.toggle('on', v === 'print');
+  fitDone = false;
+  renderResult(result);
+}
+$('vAsm').onclick = () => setView('asm');
+$('vPrint').onclick = () => setView('print');
+$('vTex').onclick = () => openPanel('doku');
+$('camReset').onclick = () => { if (result) fitCamera(result); };
+for (const id of ['glow', 'ledColor', 'bodyColor', 'explode', 'showLed', 'layBody', 'layCover', 'layStand', 'layMarks']) $(id).addEventListener('input', () => renderResult(result));
+
+// ---------------------------------------------------------------- araçlar: modele tıklayarak yerleştir
+let activeTool = null;
+const TOOL_HINT = { hole: 'Delik: harfin üzerinde bir yere tıklayın', pin: 'Montaj pimi: harfin üzerinde bir yere tıklayın', ball: 'Bilyalı bağlantı: harfin üzerinde bir yere tıklayın', cut: 'Elle kesim: kesilecek yere tıklayın' };
+function setTool(t) {
+  activeTool = activeTool === t ? null : t;
+  document.querySelectorAll('#toolrail [data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === activeTool));
+  $('toolHint').style.display = activeTool ? 'block' : 'none';
+  $('toolHint').textContent = activeTool ? TOOL_HINT[activeTool] + ' · Esc: bırak' : '';
+  renderer.domElement.style.cursor = activeTool ? 'crosshair' : '';
+  if (activeTool && view !== 'asm') setView('asm');
+}
+document.querySelectorAll('#toolrail [data-tool]').forEach((b) => { b.onclick = () => setTool(b.dataset.tool); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && activeTool) setTool(activeTool); });
+function getTools() { try { return JSON.parse(document.querySelector('[data-k="tools"]').value || '{}') || {}; } catch { return {}; } }
+function setTools(T) {
+  const el = document.querySelector('[data-k="tools"]');
+  el.value = JSON.stringify(T);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  renderToolLists();
+}
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!activeTool || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5 || view !== 'asm') return;
+  const rc = new THREE.Raycaster(), rect = renderer.domElement.getBoundingClientRect();
+  rc.setFromCamera(new THREE.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), camera);
+  const hits = rc.intersectObjects(root.children, true).filter((h) => h.object.isMesh);
+  for (const h of hits) {
+    let o = h.object; while (o && !o.userData.piece) o = o.parent;
+    if (!o) continue;
+    const L = o.worldToLocal(h.point.clone());
+    const T = getTools(), r1 = (v) => Math.round(v * 10) / 10;
+    if (activeTool === 'cut') (T.cuts = T.cuts || []).push(r1(L.x));
+    else { const k = activeTool + 's'; (T[k] = T[k] || []).push([r1(L.x), r1(L.y)]); }
+    setTools(T);
+    return;
+  }
+});
+const TOOL_NAMES = { holes: ['listHole', 'Delik'], pins: ['listPin', 'Pim'], balls: ['listBall', 'Bilya'], cuts: ['listCut', 'Kesim'] };
+function renderToolLists() {
+  const T = getTools();
+  for (const [k, [id, ad]] of Object.entries(TOOL_NAMES)) {
+    const box = $(id); box.innerHTML = '';
+    (T[k] || []).forEach((q, i) => {
+      const d = document.createElement('div');
+      d.innerHTML = `<span>${ad} ${i + 1}: ${Array.isArray(q) ? `x ${(+q[0]).toFixed(1)}, y ${(+q[1]).toFixed(1)}` : `x ${(+q).toFixed(1)}`} mm</span>`;
+      const b = document.createElement('button'); b.textContent = 'Sil';
+      b.onclick = () => { const T2 = getTools(); T2[k].splice(i, 1); setTools(T2); };
+      d.append(b); box.append(d);
+    });
+    if (!(T[k] || []).length) box.innerHTML = '<span class="hint">Yok.</span>';
+  }
+}
+$('toolsClear').onclick = () => setTools({});
+
+// ---------------------------------------------------------------- bilgi paneli
+function showInfo(r, err) {
+  setTimeout(updateOrder, 0);
+  const st = $('stats'), ms = $('msgs');
+  ms.innerHTML = '';
+  if (err) {
+    st.innerHTML = '';
+    const d = document.createElement('div'); d.className = 'msg err'; d.textContent = err; ms.append(d);
+    $('msgCount').textContent = '1 hata'; $('info').classList.remove('closed');
+    return;
+  }
+  const s = r.stats;
+  const f1 = (v) => v.toFixed(1).replace('.', ',');
+  const rows = [
+    [`<span class="dot" style="background:#e0453c"></span>Genişlik (X)`, `${f1(s.W)} mm`],
+    [`<span class="dot" style="background:#1fa971"></span>Yükseklik (Y)`, `${f1(s.H)} mm`],
+    [`<span class="dot" style="background:#3d5afe"></span>Derinlik (Z)`, `${f1(s.D)} mm`],
+    ['Lamba / baskı parçası', `${s.lamps} / ${s.nParts}`, 'sep'],
+    ['Tabla', `${s.plates} × ${r.p.bedX}×${r.p.bedY}`],
+    [r.p.style === 'neon' ? 'Neon uzunluğu' : 'LED şerit', `${f1(s.pw.m)} m`],
+    ['LED gücü', `${f1(s.pw.W)} W · ${s.pw.A.toFixed(2).replace('.', ',')} A`],
+    ['Önerilen adaptör', `${s.pw.V} V ${String(s.pw.psuA).replace('.', ',')} A`],
+    ['Tahmini filament', `≈ ${s.grams.toFixed(0)} g`],
+  ];
+  if (MUSTERI) { rows.splice(3, 2); rows.splice(-1, 1); rows[3][2] = 'sep'; }   // müşteride tabla, parça ve filament bilgisi yok
+  st.innerHTML = rows.map(([a, b, c]) => `<tr${c ? ' class="sep"' : ''}><td>${a}</td><td>${b}</td></tr>`).join('');
+  let nw = 0, ne = 0;
+  for (const [lvl, t] of r.msgs) {
+    if (lvl === 'warn') nw++; if (lvl === 'err') ne++;
+    const d = document.createElement('div'); d.className = 'msg ' + lvl; d.textContent = t; ms.append(d);
+  }
+  $('msgCount').textContent = ne ? `${ne} hata${nw ? ', ' + nw + ' uyarı' : ''}` : nw ? `${nw} uyarı` : 'hazır ✓';
+  // parça listesi
+  const kindTr = { body: 'Gövde', cover: 'Kapak / panel', stand: 'Stand', extra: 'Bağlantı' };
+  $('partsTable').innerHTML = r.parts.map((q) => `<tr><td>${q.name}</td><td>${kindTr[q.kind] || q.kind}${q.subs ? ' (2 renk)' : ''}</td><td>${(q.bb.x1 - q.bb.x0).toFixed(0)}×${(q.bb.y1 - q.bb.y0).toFixed(0)}</td><td>${q.subs ? q.subs.map((x) => x.slot).join('+') : q.slot}</td></tr>`).join('');
+}
+$('infoHead').onclick = () => $('info').classList.toggle('closed');
+
+// ---------------------------------------------------------------- yeniden hesap
+let timer = null, running = false, again = false;
+function schedule() {
+  saveParams();
+  updateVisibility();
+  clearTimeout(timer);
+  timer = setTimeout(run, 250);
+}
+async function run() {
+  if (!M) return;
+  if (running) { again = true; return; }
+  running = true; $('busy').style.display = 'block';
+  try {
+    const p = readParams();
+    stage = 'başla';
+    const r = await build(p);
+    stage = 'çiz';
+    const sz = (x) => x ? Math.max(x.bounds.x1 - x.bounds.x0, x.bounds.y1 - x.bounds.y0) : 0;
+    const ratio = result ? sz(r) / sz(result) : 0;
+    if (!result || ratio > 1.6 || ratio < 0.6 || result.p.usage !== r.p.usage || result.p.style !== r.p.style) fitDone = false;   // boyut çok değiştiyse kamerayı yeniden ortala
+    result = r;
+    renderResult(r);
+    showInfo(r);
+  } catch (e) {
+    console.error(e);
+    showInfo(null, e.message || String(e));
+  } finally {
+    running = false; stage = 'bitti'; $('busy').style.display = 'none';
+    if (again) { again = false; run(); }
+  }
+}
+document.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('input', schedule));
+$('btnReset').onclick = () => {
+  document.querySelectorAll('[data-k]').forEach((el) => {
+    const v = defaults[el.dataset.k];
+    if (el.type === 'checkbox') el.checked = v; else el.value = v;
+  });
+  $('fontSel').selectedIndex = 0; fitDone = false; renderToolLists(); schedule();
+};
+
+// ---------------------------------------------------------------- dışa aktarma
+function slug() {
+  const base = mode === 'text' ? (readParams().text || 'harf') : ($('svgName').textContent || 'logo').replace(/\.svg$/i, '');
+  return trSlug(base) || 'harf';
+}
+
+function stlBinary(a) {
+  const n = a.idx.length / 3;
+  const buf = new ArrayBuffer(84 + n * 50), dv = new DataView(buf);
+  const head = 'Isikli Harf Atolyesi';
+  for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
+  dv.setUint32(80, n, true);
+  let o = 84;
+  const P = a.pos;
+  for (let t = 0; t < n; t++) {
+    const i0 = a.idx[t * 3] * 3, i1 = a.idx[t * 3 + 1] * 3, i2 = a.idx[t * 3 + 2] * 3;
+    const ux = P[i1] - P[i0], uy = P[i1 + 1] - P[i0 + 1], uz = P[i1 + 2] - P[i0 + 2];
+    const vx = P[i2] - P[i0], vy = P[i2 + 1] - P[i0 + 1], vz = P[i2 + 2] - P[i0 + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    dv.setFloat32(o, nx, true); dv.setFloat32(o + 4, ny, true); dv.setFloat32(o + 8, nz, true); o += 12;
+    for (const i of [i0, i1, i2]) { dv.setFloat32(o, P[i], true); dv.setFloat32(o + 4, P[i + 1], true); dv.setFloat32(o + 8, P[i + 2], true); o += 12; }
+    o += 2;
+  }
+  return new Uint8Array(buf);
+}
+
+function download(name, data, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function deflateRaw(u8) {
+  const s = new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function makeZip(files, type = 'model/3mf') {
+  const enc = new TextEncoder(), chunks = [], central = [];
+  const now = new Date();
+  const dtime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const ddate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  let offset = 0;
+  for (const f of files) {
+    const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+    const name = enc.encode(f.name), crc = crc32(data), comp = await deflateRaw(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 8, true);
+    lh.setUint16(10, dtime, true); lh.setUint16(12, ddate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, comp.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    chunks.push(new Uint8Array(lh.buffer), name, comp);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 8, true);
+    ch.setUint16(12, dtime, true); ch.setUint16(14, ddate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, comp.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + comp.length;
+  }
+  const cdSize = central.reduce((s, c) => s + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type });
+}
+
+function meshXml(id, a) {
+  const P = a.pos, I = a.idx, out = [`  <object id="${id}" type="model"><mesh><vertices>`];
+  for (let i = 0; i < P.length; i += 3) out.push(`<vertex x="${+P[i].toFixed(4)}" y="${+P[i + 1].toFixed(4)}" z="${+P[i + 2].toFixed(4)}"/>`);
+  out.push('</vertices><triangles>');
+  for (let i = 0; i < I.length; i += 3) out.push(`<triangle v1="${I[i]}" v2="${I[i + 1]}" v3="${I[i + 2]}"/>`);
+  out.push('</triangles></mesh></object>');
+  return out.join('');
+}
+
+async function make3mf() {
+  const r = result, p = r.p, L = r.layout;
+  const n = L.plates.length, cols = Math.max(1, Math.ceil(Math.sqrt(n) - 1e-9));
+  const model = ['<?xml version="1.0" encoding="UTF-8"?>',
+    '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
+    ' <metadata name="Application">Isikli Harf Atolyesi</metadata>', ' <resources>'];
+  const cfg = ['<?xml version="1.0" encoding="UTF-8"?>', '<config>'];
+  const build = [], plateCfg = [];
+  let id = 1;
+  L.plates.forEach((pl, i) => {
+    // Bambu Studio tabla yerleşimi: sütun sayısı ceil(sqrt(n)), tablalar arası 1/5 tabla boşluk
+    const ox = (i % cols) * p.bedX * 1.2, oy = -Math.floor(i / cols) * p.bedY * 1.2;
+    const ids = [];
+    for (const it of pl.items) {
+      const part = it.part, name = slug() + '-' + part.name;
+      const subs = part.subs || [{ mesh: part.mesh, slot: part.slot, nm: '' }];
+      const meshIds = subs.map((s) => { const mid = id++; model.push(meshXml(mid, s.mesh)); return mid; });
+      const objId = id++;
+      ids.push(objId);
+      model.push(`  <object id="${objId}" type="model"><components>${meshIds.map((m) => `<component objectid="${m}"/>`).join('')}</components></object>`);
+      const rm = it.rot ? '0 1 0 -1 0 0 0 0 1' : '1 0 0 0 1 0 0 0 1';
+      build.push(`<item objectid="${objId}" transform="${rm} ${(ox + it.tx).toFixed(3)} ${(oy + it.ty).toFixed(3)} 0"/>`);
+      cfg.push(`  <object id="${objId}">`, `    <metadata key="name" value="${name}"/>`, `    <metadata key="extruder" value="${subs[0].slot}"/>`);
+      subs.forEach((s, k) => cfg.push(`    <part id="${meshIds[k]}" subtype="normal_part">`, `      <metadata key="name" value="${name}${s.nm ? '-' + s.nm : ''}"/>`,
+        `      <metadata key="extruder" value="${s.slot}"/>`, '    </part>'));
+      cfg.push('  </object>');
+    }
+    plateCfg.push('  <plate>', `    <metadata key="plater_id" value="${i + 1}"/>`, '    <metadata key="plater_name" value=""/>', '    <metadata key="locked" value="false"/>');
+    for (const oid of ids) plateCfg.push('    <model_instance>', `      <metadata key="object_id" value="${oid}"/>`, '      <metadata key="instance_id" value="0"/>', `      <metadata key="identify_id" value="${oid}"/>`, '    </model_instance>');
+    plateCfg.push('  </plate>');
+  });
+  model.push(' </resources>', ' <build>' + build.join('') + '</build>', '</model>');
+  cfg.push(...plateCfg, '</config>');
+  const types = '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>' +
+    '<Default Extension="config" ContentType="text/xml"/></Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>';
+  const zip = await makeZip([
+    { name: '[Content_Types].xml', data: types },
+    { name: '_rels/.rels', data: rels },
+    { name: '3D/3dmodel.model', data: model.join('\n') },
+    { name: 'Metadata/model_settings.config', data: cfg.join('\n') },
+  ]);
+  return { zip, plates: n, over: L.over.length };
+}
+async function export3mf() {
+  if (!result || MUSTERI) return;
+  const { zip, over } = await make3mf();
+  download(slug() + '.3mf', zip, 'model/3mf');
+  if (over) alert(over + ' parça tablaya sığmıyor; bunlar kendi tablalarına kondu. "Tablaya sığmayanı böl"ü açın ya da ölçüyü küçültün.');
+}
+$('exp3mf').onclick = export3mf;
+$('exp3mfB').onclick = export3mf;
+async function exportKind(kind, ad, bos) {
+  if (MUSTERI) return;
+  if (!result) return;
+  const ps = result.parts.filter((q) => q.kind === kind).flatMap((q) => q.subs ? q.subs.map((s) => ({ name: q.name + '-' + s.nm, mesh: s.mesh })) : [q]);
+  if (!ps.length) { alert(bos); return; }
+  if (ps.length === 1) { download(`${slug()}-${ps[0].name}.stl`, stlBinary(ps[0].mesh), 'model/stl'); return; }
+  const zip = await makeZip(ps.map((q) => ({ name: `${slug()}-${q.name}.stl`, data: stlBinary(q.mesh) })), 'application/zip');
+  download(`${slug()}-${ad}.zip`, zip, 'application/zip');
+}
+$('expBody').onclick = () => exportKind('body', 'govdeler', 'Gövde yok.');
+$('expCover').onclick = () => exportKind('cover', 'kapaklar', 'Kapak yok: kapak tipi "Kapak yok" ya da harf tipi halo.');
+$('expStand').onclick = () => exportKind('stand', 'standlar', 'Stand yok: Kullanım şeklini "Masada dik" yapıp "Masa standı"nı açın.');
+$('expExtra').onclick = () => exportKind('extra', 'baglanti-parcalari', 'Bağlantı parçası yok: Araçlar → Bilyalı bağlantı ile harfe bilya ekleyin.');
+
+// Duvar delme şablonu: ön görünüş, gerçek boyut
+function wallTemplate() {
+  const r = result; if (!r) return '';
+  const marks = [];
+  for (const pc of r.pieces) {
+    for (const k of pc.keyMarks) marks.push([k[0], k[1] + pc.keyKL, 'vida']);
+    for (const q of pc.posts) marks.push([q[0], q[1], 'ayak']);
+    for (const q of (pc.toolMarks || {}).pins || []) marks.push([q[0], q[1], 'pim']);
+    for (const q of (pc.toolMarks || {}).balls || []) marks.push([q[0], q[1], 'bilya']);
+  }
+  if (!marks.length) return '';
+  const b = r.bounds, m = 15;
+  const W = b.x1 - b.x0 + 2 * m, H = b.y1 - b.y0 + 2 * m + 25;
+  const X = (x) => (x - b.x0 + m).toFixed(2), Y = (y) => (b.y1 - y + m).toFixed(2);
+  const paths = r.pieces.map((pc) => pc.outline.map((poly) => 'M' + poly.map(([x, y]) => X(x) + ',' + Y(y)).join('L') + 'Z').join('')).join('');
+  const mk = marks.map(([x, y, t]) => `<g><circle cx="${X(x)}" cy="${Y(y)}" r="${t === 'ayak' ? r.p.postD / 2 : 2}" fill="none" stroke="#d00" stroke-width="0.3"/>` +
+    `<path d="M${X(x - 6)},${Y(y)}H${X(x + 6)}M${X(x)},${Y(y - 6)}V${Y(y + 6)}" stroke="#d00" stroke-width="0.25"/>` +
+    `<text x="${(+X(x) + 3).toFixed(2)}" y="${(+Y(y) - 3).toFixed(2)}" font-size="3" fill="#d00">${{ ayak: 'ayak / delik', vida: 'vida', pim: 'pim / dişli çubuk', bilya: 'bilya pabucu merkezi' }[t]}</text></g>`).join('');
+  const sy = b.y1 - b.y0 + 2 * m + 12;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(1)}mm" height="${H.toFixed(1)}mm" viewBox="0 0 ${W.toFixed(2)} ${H.toFixed(2)}">
+<rect width="100%" height="100%" fill="#fff"/>
+<path d="${paths}" fill="#eee" stroke="#000" stroke-width="0.3" fill-rule="evenodd"/>
+${mk}
+<path d="M${m},${sy}h100M${m},${sy - 2}v4M${m + 100},${sy - 2}v4" stroke="#000" stroke-width="0.4"/>
+<text x="${m}" y="${sy + 6}" font-size="3.5">100 mm — %100 ölçekle yazdırın, cetvelle kontrol edin. Ön görünüş (duvara bakarken). ${slug()}</text>
+</svg>`;
+}
+$('expTemplate').onclick = () => {
+  const svg = wallTemplate();
+  if (!svg) { alert('Şablon için askı deliği, halo ayağı, pim ya da bilya yok. Kullanım şeklini "Duvara asılı" yapın, halo stilini seçin ya da Araçlar ile pim / bilya ekleyin.'); return; }
+  download(slug() + '-delme-sablonu.svg', svg, 'image/svg+xml');
+};
+
+// Yazıcı seçimi tabla ölçüsünü doldurur
+const YAZICI = { a2l: [330, 320], ender: [220, 220] };
+document.querySelector('[data-k="printer"]').addEventListener('input', (e) => {
+  const v = YAZICI[e.target.value];
+  if (v) { document.querySelector('[data-k="bedX"]').value = v[0]; document.querySelector('[data-k="bedY"]').value = v[1]; }
+});
+for (const k of ['bedX', 'bedY']) document.querySelector(`[data-k="${k}"]`).addEventListener('input', () => {
+  const x = +document.querySelector('[data-k="bedX"]').value, y = +document.querySelector('[data-k="bedY"]').value;
+  const hit = Object.entries(YAZICI).find(([, v]) => v[0] === x && v[1] === y);
+  document.querySelector('[data-k="printer"]').value = hit ? hit[0] : 'custom';
+});
+
+// Kayıtlı ayarlar
+const PRESET_KEY = 'harf-studyosu-presetler';
+function presetAll() { try { return JSON.parse(localStorage.getItem(PRESET_KEY) || '{}'); } catch { return {}; } }
+function fillPresets(sel) {
+  const s = $('presetSel'), all = presetAll();
+  s.innerHTML = '<option value="">— kayıtlı ayar seçin —</option>';
+  for (const k of Object.keys(all).sort((a, c) => a.localeCompare(c, 'tr'))) s.append(new Option(k, k));
+  if (sel) s.value = sel;
+}
+$('presetSave').onclick = () => {
+  const ad = prompt('Bu ayarları hangi adla kaydedelim?', $('presetSel').value || (readParams().text || '').split('\n')[0]);
+  if (!ad) return;
+  const all = presetAll(), pr = readParams();
+  pr._font = $('fontSel').value; pr._mode = mode;
+  all[ad] = pr;
+  localStorage.setItem(PRESET_KEY, JSON.stringify(all));
+  fillPresets(ad);
+};
+$('presetSel').onchange = () => {
+  const pr = presetAll()[$('presetSel').value];
+  if (!pr) return;
+  document.querySelectorAll('[data-k]').forEach((el) => {
+    const k = el.dataset.k; if (!(k in pr)) return;
+    if (el.type === 'checkbox') el.checked = !!pr[k]; else el.value = pr[k];
+  });
+  if (pr._font && [...$('fontSel').options].some((o) => o.value === pr._font)) $('fontSel').value = pr._font;
+  if (pr._mode === 'text') setMode('text');
+  fitDone = false; schedule();
+};
+$('presetDel').onclick = () => {
+  const ad = $('presetSel').value; if (!ad) return;
+  if (!confirm(`"${ad}" silinsin mi?`)) return;
+  const all = presetAll(); delete all[ad];
+  localStorage.setItem(PRESET_KEY, JSON.stringify(all));
+  fillPresets();
+};
+fillPresets();
+
+// ---------------------------------------------------------------- panel, tema, stil kartları
+function openPanel(name) {
+  $('app').classList.remove('nopanel');
+  document.querySelectorAll('#rail [data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === name));
+  document.querySelectorAll('#panel section[data-panel]').forEach((s) => { s.hidden = s.dataset.panel !== name; });
+  try { localStorage.setItem('harf-studyosu-panel', name); } catch {}
+  if (name === 'arac') renderToolLists();
+}
+document.querySelectorAll('#rail [data-panel]').forEach((b) => { b.onclick = () => openPanel(b.dataset.panel); });
+$('panelToggle').onclick = () => $('app').classList.toggle('nopanel');
+$('swapBtn').onclick = () => { $('app').classList.toggle('swap'); try { localStorage.setItem('harf-studyosu-swap', $('app').classList.contains('swap') ? '1' : ''); } catch {} };
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('themeBtn').innerHTML = `<svg class="i"><use href="#i-${dark ? 'sun' : 'moon'}"/></svg>`;
+  try { localStorage.setItem('harf-studyosu-tema', dark ? 'dark' : 'light'); } catch {}
+  renderResult(result); updateSection();
+}
+$('themeBtn').onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+
+const STYLES = [
+  ['lit', 'Işıklı yüz', 'Klasik kutu harf'],
+  ['dual', 'Çift sıra LED', 'Geniş harfe iki şerit'],
+  ['neon', 'Neon kanallı', 'Yüzde silikon neon'],
+  ['halo', 'Halo', 'Arkadan duvara ışık'],
+  ['lace', 'Dantel yüz', 'Delikli ön yüz'],
+  ['perf', 'Vazado', 'Delikli yan duvar'],
+  ['organic', 'Organik', 'Yastık gibi kavisli'],
+  ['tilt', 'Eğik harf', 'Masada geriye yaslı'],
+  ['curve', 'Kavisli dizilim', 'Harfler yay üzerinde'],
+  ['lightbox', 'Kutu tabela', 'İki renkli ön panel'],
+  ['blade', 'Bayrak tabela', 'Duvara dik, çift yüz'],
+];
+
+// Kesit çizimi (mm biriminde, ön yüz yukarıda). Kart küçük resimleri ve canlı kesit aynı çizimi kullanır.
+function sectionSVG(p, compact) {
+  const dark = document.documentElement.classList.contains('dark');
+  const C = { body: dark ? '#4a515e' : '#cfd4dc', line: dark ? '#7d8696' : '#8b94a3', lit: '#a9b9ff', led: '#ffd24a', glow: '#ffe58a', neon: '#ff3fa4', wall: dark ? '#2b3039' : '#e3e6ec', txt: dark ? '#9aa2ae' : '#687286' };
+  const st = p.style, w = Math.max(0.8, p.wall), f = Math.max(0.8, p.floor), D = Math.max(8, p.depth);
+  const ct = p.coverType === 'lip' || ['neon', 'lace', 'lightbox', 'blade'].includes(st) ? Math.max(0.6, st === 'neon' ? Math.max(p.coverT, p.neonD + 1.2) : p.coverT) : 0;
+  const lipH = Math.max(1, p.lipH), lipT = Math.max(0.6, p.lipT), clr = Math.max(0, p.clear), ledW = Math.max(3, p.ledW);
+  let SW = Math.max(2 * w + ledW + 10, 26);
+  if (st === 'dual') SW = Math.max(2 * w + 2 * ledW + p.ribW + 8, 34);
+  if (st === 'lightbox' || st === 'blade') SW = 64;
+  const out = [];
+  const rect = (x, y, ww, hh, fill, extra = '') => out.push(`<rect x="${x}" y="${y}" width="${ww}" height="${hh}" fill="${fill}" stroke="${C.line}" stroke-width="0.35" ${extra}/>`);
+  const poly = (pts, fill, extra = '') => out.push(`<polygon points="${pts.map((q) => q.join(',')).join(' ')}" fill="${fill}" stroke="${C.line}" stroke-width="0.35" stroke-linejoin="round" ${extra}/>`);
+  let vb;
+  const Y = (z) => D - z;     // ön yüz yukarıda
+  if (st === 'tilt') {
+    const a = (p.tiltA || 20) * Math.PI / 180, L = 48, T = 5, th = 9;
+    vb = [-34, -8, 76, 62];
+    rect(-30, 46, 70, T, C.body);
+    const bx = 8, by = 46, ca = Math.cos(a), sa = Math.sin(a);
+    const P = (u, v) => [bx - v * sa + u * ca, by - v * ca - u * sa];
+    poly([P(0, 0), P(th, 0), P(th, L), P(0, L)], C.lit);
+    poly([P(th - 1.6, 2), P(th - 1.6, L - 2), P(1.6, L - 2), P(1.6, 2)], C.body, 'stroke-dasharray="1 1"');
+    const rb = P(0, L * 0.45);
+    poly([[rb[0] - 0.4, rb[1]], [P(0, 4)[0] - 0.4, 46], [rb[0] - 14, 46]], C.body);
+    out.push(`<text x="-28" y="44" font-size="5" fill="${C.txt}">${p.tiltA || 20}°</text>`);
+  } else if (st === 'curve') {
+    vb = [-50, -6, 100, 56];
+    const R = 70, n = 7;
+    out.push(`<path d="M${-46},${38} Q0,${4} ${46},${38}" fill="none" stroke="${C.body}" stroke-width="12" stroke-linecap="round"/>`);
+    for (let i = 0; i < n; i++) {
+      const s = (i - (n - 1) / 2) * 12.5, ph = s / R, x = R * Math.sin(ph), y = 24 + R * (1 - Math.cos(ph)) * 1.0 - 4;
+      out.push(`<rect x="${x - 5}" y="${y - 3}" width="10" height="5" fill="${C.lit}" stroke="${C.line}" stroke-width="0.35" transform="rotate(${-ph * 180 / Math.PI * -1} ${x} ${y})"/>`);
+    }
+    out.push(`<text x="0" y="50" font-size="5" text-anchor="middle" fill="${C.txt}">üstten görünüş</text>`);
+  } else if (st === 'halo') {
+    const pl = Math.min(18, p.postL || 25);
+    vb = [-6, -4, SW + 12, D + pl + 10];
+    // ön yüz yukarıda, açık arka aşağıda, ayaklar duvara
+    poly([[0, 0], [SW, 0], [SW, D], [SW - w, D], [SW - w, f], [w, f], [w, D], [0, D]], C.body);
+    rect(SW / 2 - 2.5, D, 5, pl, C.body);
+    rect(-6, D + pl, SW + 12, 3, C.wall);
+    rect(SW / 2 - ledW / 2, f, ledW, 1.6, C.led);
+    out.push(`<ellipse cx="${SW / 2}" cy="${D + pl}" rx="${SW * 0.8}" ry="4" fill="${C.glow}" opacity=".7"/>`);
+  } else {
+    const blade = st === 'blade';
+    const bodyH = D - ct * (blade ? 2 : 1);
+    vb = [blade ? -9 : -4, -4, SW + (blade ? 13 : 8), D + 8];
+    const z0 = blade ? ct : 0;      // gövde altı
+    const b2 = st === 'organic' ? Math.min(4, p.orgB || 2.5) : 0;
+    // gövde
+    if (blade) {
+      rect(0, Y(z0 + bodyH), w, bodyH, C.body); rect(SW - w, Y(z0 + bodyH), w, bodyH, C.body);
+      rect(-5, Y(z0 + bodyH) - 4, 5, bodyH + 8, C.body);
+    } else if (b2) {
+      out.push(`<path d="M0,${Y(0)} Q${-2 * b2},${Y(bodyH / 2)} 0,${Y(bodyH)} L${w},${Y(bodyH)} L${w},${Y(f)} L${SW - w},${Y(f)} L${SW - w},${Y(bodyH)} L${SW},${Y(bodyH)} Q${SW + 2 * b2},${Y(bodyH / 2)} ${SW},${Y(0)} Z" fill="${C.body}" stroke="${C.line}" stroke-width="0.35"/>`);
+    } else poly([[0, Y(0)], [SW, Y(0)], [SW, Y(bodyH)], [SW - w, Y(bodyH)], [SW - w, Y(f)], [w, Y(f)], [w, Y(bodyH)], [0, Y(bodyH)]], C.body);
+    if (st === 'perf') for (const zz of [bodyH * 0.4, bodyH * 0.7]) for (const xx of [w / 2, SW - w / 2]) {
+      const s = 1.6; out.push(`<polygon points="${xx - w},${Y(zz)} ${xx},${Y(zz) - s} ${xx + w},${Y(zz)} ${xx},${Y(zz) + s}" fill="${dark ? '#1b1e24' : '#ffffff'}"/>`);
+      out.push(`<line x1="${xx < SW / 2 ? -3 : SW}" y1="${Y(zz)}" x2="${xx < SW / 2 ? 0 : SW + 3}" y2="${Y(zz)}" stroke="${C.glow}" stroke-width="1"/>`);
+    }
+    if (st === 'dual') rect(SW / 2 - p.ribW / 2, Y(bodyH), p.ribW, bodyH - f, C.body);
+    // LED ve ışık
+    const leds = st === 'dual' ? [SW / 2 - p.ribW / 2 - ledW / 2 - 0.8, SW / 2 + p.ribW / 2 + ledW / 2 + 0.8] : st === 'lightbox' ? [SW * 0.25, SW * 0.5, SW * 0.75] : [SW / 2];
+    if (st !== 'neon') {
+      if (blade) { rect(w, Y(z0 + bodyH / 2) - ledW / 2, 1.6, ledW, C.led); rect(SW - w - 1.6, Y(z0 + bodyH / 2) - ledW / 2, 1.6, ledW, C.led); }
+      else for (const lx of leds) {
+        out.push(`<path d="M${lx - ledW / 2},${Y(f + 1.6)} L${lx - ledW * 1.4},${Y(bodyH)} L${lx + ledW * 1.4},${Y(bodyH)} L${lx + ledW / 2},${Y(f + 1.6)} Z" fill="${C.glow}" opacity=".45"/>`);
+        rect(lx - ledW / 2, Y(f + 1.6), ledW, 1.6, C.led);
+      }
+    }
+    // kapak(lar)
+    if (ct > 0) {
+      const lit = !(st === 'neon' || (st === 'lace' && p.laceOpaque));
+      const drawCover = (zTop, down) => {
+        const zP = down ? zTop - ct : zTop;            // plaka alt kenarı
+        if (st === 'lightbox' || st === 'blade') {
+          const inv = !!p.lbInvert;
+          rect(0, Y(zP + ct), SW, ct, inv ? C.lit : C.body);
+          rect(SW * 0.3, Y(zP + ct), SW * 0.4, ct, inv ? C.body : C.lit);
+        } else if (st === 'lace') {
+          const n = 6, seg = SW / n;
+          for (let i = 0; i < n; i++) rect(i * seg + (i ? seg * 0.25 : 0), Y(zP + ct), seg * (i ? 0.75 : 1), ct, lit ? C.lit : C.body);
+        } else rect(0, Y(zP + ct), SW, ct, lit ? C.lit : C.body);
+        const lz = down ? zP - lipH : zP + ct;
+        for (const lx of [w + clr, SW - w - clr - lipT]) rect(lx, Y(down ? zP : lz + lipH), lipT, lipH, (st === 'lightbox' || st === 'blade') ? C.body : (lit ? C.lit : C.body));
+      };
+      drawCover(D, true);
+      if (blade) {
+        rect(0, Y(ct), SW, ct, p.lbInvert ? C.lit : C.body); rect(SW * 0.3, Y(ct), SW * 0.4, ct, p.lbInvert ? C.body : C.lit);
+        for (const lx of [w + clr, SW - w - clr - lipT]) rect(lx, Y(ct + lipH), lipT, lipH, C.body);
+      }
+      if (st === 'neon') {
+        const nw = Math.min(SW - 6, p.neonW), nd = Math.min(ct - 0.6, p.neonD);
+        out.push(`<rect x="${SW / 2 - nw / 2}" y="${Y(D)}" width="${nw}" height="${nd}" fill="${dark ? '#1b1e24' : '#ffffff'}"/>`);
+        out.push(`<rect x="${SW / 2 - nw / 2 + 0.3}" y="${Y(D) + 0.2}" width="${nw - 0.6}" height="${nd - 0.3}" rx="${Math.min(2.5, nw / 2)}" fill="${C.neon}"/>`);
+      }
+    }
+  }
+  return `<svg viewBox="${vb.join(' ')}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">${out.join('')}</svg>`;
+}
+
+function buildStyleCards() {
+  const box = $('styleCards'); box.innerHTML = '';
+  const demo = { ...readParams(), wall: 1.6, floor: 1.6, depth: 22, coverT: 1.2, lipH: 3, lipT: 1.2, clear: 0.2, ledW: 8, coverType: 'lip', neonW: 6.4, neonD: 5, ribW: 1.6, orgB: 2.5, tiltA: 22, postL: 18, laceOpaque: false, lbInvert: false };
+  for (const [v, ad, ac] of STYLES) {
+    const b = document.createElement('button');
+    b.className = 'scard'; b.dataset.style = v; b.type = 'button';
+    b.innerHTML = sectionSVG({ ...demo, style: v }, true) + `<b>${ad}</b><small>${ac}</small>`;
+    b.onclick = () => {
+      const s = document.querySelector('[data-k="style"]');
+      s.value = v; s.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    box.append(b);
+  }
+}
+function updateSection() {
+  const p = normalizeParams(readParams());
+  $('sectionBox').innerHTML = sectionSVG(p);
+  document.querySelectorAll('.scard').forEach((c) => c.classList.toggle('on', c.dataset.style === p.style));
+  const nm = mode === 'text' ? (p.text || '').split('\n')[0] : mode === 'svg' ? $('svgName').textContent : (imgSrc ? imgSrc.name : 'resim');
+  $('docName').textContent = `${nm || 'Adsız'} — ${(STYLES.find((s) => s[0] === p.style) || ['', ''])[1]}`;
+}
+
+// ---------------------------------------------------------------- rehberler
+const GUIDES = [
+  ['Nasıl çalışır?', `<ol><li><b>Kaynak</b> panelinde yazınızı yazın ya da SVG / resim logo yükleyin, yüksekliği girin.</li><li><b>Stil</b> panelinden harf tipini seçin. Seçimin kesiti sağ üstte "Canlı kesit"te görünür.</li><li><b>Parametreler</b>de derinlik, duvar, kullanım şekli (masa / duvar), kapak ve LED ayarlarını yapın.</li><li>Gerekirse <b>Araçlar</b> ile delik, pim, bilya ya da elle kesim ekleyin (soldaki araç çubuğu).</li><li><b>Tablalar</b> görünümünde parçaların yazıcı tablasına dizilişine bakın, <b>3MF indir</b> ile Bambu Studio'ya aktarın.</li></ol>`],
+  ['SVG ve resim hazırlama', `<ul><li>SVG'de yalnızca <b>dolgulu</b> şekiller kullanılır; çizgi (stroke) olan yolları Illustrator / Inkscape'te "Konturu nesneye dönüştür" ile dolguya çevirin.</li><li>Yazıları SVG'ye koymadan önce eğriye (outline) çevirin.</li><li>Resim (PNG/JPG) için düz renkli, yüksek kontrastlı logo kullanın. Eşik ile siyah-beyaz ayrımını, "Tersine çevir" ile açık renkli logoları ayarlayın.</li><li>Çok ince çizgiler baskıda kopar: "İnce detay temizle"ye nozul çapının iki katını (0,4 mm nozulda 0,8) girin ya da kalınlaştırın.</li></ul>`],
+  ['LED montajı', `<ul><li>Şerit tabana, ışığı ön yüze bakacak şekilde yapıştırılır. Yeşil alan şeridin sığdığı yerleri gösterir.</li><li>Ön yüzde nokta nokta görünmemesi için LED ile kapak arası en az 15–20 mm olmalı; daha sığ harfte COB şerit kullanın.</li><li>Şeridi yalnızca üzerindeki makas işaretlerinden kesin. Dar boğazlarda şeridi kesip iki ucu ince kabloyla (0,5 mm²) bağlayın.</li><li>Kablo deliğinden geçen kabloyu içeriden sıcak silikonla sabitleyin; çekince lehim kopmasın.</li></ul>`],
+  ['Adaptör hesabı', `<ul><li>Güç (W) = şerit uzunluğu (m) × şerit gücü (W/m). Akım (A) = güç ÷ voltaj.</li><li>Araç %25 pay ekleyip bir üst standart adaptörü önerir (sağ alttaki ölçü kutusu).</li><li>Adaptör voltajı şeridin voltajıyla <b>aynı</b> olmalı. 24 V şerit 12 V adaptörde sönük yanar; 12 V şerit 24 V adaptörde yanar.</li><li>12 V şerit 5 m'yi, 24 V şerit 10 m'yi geçerse iki ucundan besleyin.</li></ul>`],
+  ['Elektrik malzemeleri', `<ul><li>Adaptör (priz tipi ya da kutu tipi), DC jak (5,5 × 2,1 mm) ve gerekirse anahtarlı kablo.</li><li>Birden çok harf için: klemens ya da Wago bağlantı, 2 × 0,5 mm² kırmızı-siyah kablo.</li><li>Dimmer ya da uzaktan kumandalı denetleyici isteğe bağlı; denetleyicinin akım sınırı adaptör akımından büyük olmalı.</li><li>Lehim noktalarını makaron (ısıyla daralan) ile yalıtın.</li></ul>`],
+  ['Neon montajı', `<ul><li>Neon stilinde kapak opak basılır, yüzündeki oluğa 6 mm silikon neon bastırılır.</li><li>Neonun kablosu oluk dibindeki delikten gövdeye girer. Neonu delikten başlayıp oluk boyunca döşeyin, ucunu kesip kapağını takın.</li><li>Keskin köşelerde neonu zorlamayın; gerekirse kesip yeniden bağlayın.</li></ul>`],
+  ['Halo, pim ve bilya ile duvar montajı', `<ul><li><b>Halo:</b> ayaklardaki deliklere M4 dişli çubuk epoksiyle yapıştırılır. Delme şablonunu %100 ölçekle yazdırıp duvara bantlayın, işaretlerden delin.</li><li><b>Montaj pimi:</b> harfin arkasındaki kör deliklere dişli çubuk yapıştırılır, duvara açılan deliklere dübel / silikonla takılır.</li><li><b>Bilyalı bağlantı:</b> pabucu duvara vidalayın, harfi bilyaya bastırın. Açısı elle ayarlanabilir.</li><li><b>Anahtar deliği:</b> vidayı duvardan 3–4 mm dışarıda bırakın, harfi asıp aşağı kaydırın.</li></ul>`],
+  ['Kutu ve bayrak tabela', `<ul><li>Ön panel iki renkli basılır: AMS'te yazı için beyaz / yarı saydam, çerçeve için opak filament seçin. 3MF'te slotlar hazırdır.</li><li>Kutu tabelada LED'i tabana, kutu derinliği kadar aralıklı sıralar halinde döşeyin.</li><li>Bayrak tabela duvara dik takılır; flanştaki iki vida deliğini dikey hizada delin. Kablo flanşın ortasından duvara girer.</li></ul>`],
+  ['Baskı ayarları', `<ul><li>Gövde: 0,2 mm katman, 2 duvar, %10–15 dolgu yeterli. Desenli gövdede "dikiş" (seam) yerini arkaya alın.</li><li>Kapak: beyaz PLA, yüzü tablada, %100 dolgu, 0,8–1,2 mm kalınlık ışığı iyi dağıtır. Dokulu tabla yüzeyde mat bir görünüm verir.</li><li>Büyük işler tablaya sığmazsa araç keser ve geçme dili ekler; parçaları CA yapıştırıcı ya da epoksiyle birleştirin.</li><li>Eğik ve kavisli standlar düz basılır; kırlangıç geçmelerini zımparalayıp sıkı oturtun.</li><li>"Renkleri ayrı tablalara koy" açıkken filament değişimi olmaz; iki renkli paneller yine AMS ile basılır.</li></ul>`],
+];
+if (MUSTERI) {
+  GUIDES[0][1] = `<ol><li><b>Kaynak</b> panelinde yazınızı yazıp fontu seçin ya da logonuzu (SVG, PNG, JPG) yükleyin, yüksekliği girin.</li><li><b>Stil</b> panelinden lamba tipini seçin. Seçimin kesiti sağ üstte "Canlı kesit"te görünür.</li><li><b>Parametreler</b>de derinliği ve kullanım şeklini (masada / duvarda) seçin. Bilmediğiniz ayarları olduğu gibi bırakın; baskıdan önce biz kontrol ederiz.</li><li>Fareyle (telefonda parmakla) modeli çevirip inceleyin, "Işığı yak" ile yanık hâlini görün.</li><li><b>Sipariş</b> panelinden ışık ve gövde rengini seçip <b>WhatsApp'tan sipariş ver</b>e basın. Tasarımınız mesaja bağlantı olarak eklenir.</li></ol>`;
+  for (let i = GUIDES.length - 1; i >= 0; i--) if (/^Baskı ayarları/.test(GUIDES[i][0])) GUIDES.splice(i, 1);
+}
+$('guides').innerHTML = GUIDES.map(([t, h], i) => `<details class="guide"><summary data-n="${i + 1}">${t}</summary><div>${h}</div></details>`).join('');
+
+function updateVisibility() {
+  const p = readParams();
+  const np = normalizeParams(p);
+  const ok = (spec, src) => {
+    const [k, vals] = spec.split('=');
+    return vals.split('|').includes(String(src[k]));
+  };
+  document.querySelectorAll('[data-show]').forEach((el) => {
+    let v = ok(el.dataset.show, el.dataset.show.startsWith('usage=') ? np : p);
+    if (v && el.dataset.show2) v = ok(el.dataset.show2, p);
+    el.hidden = !v;
+  });
+  $('expStand').disabled = !(np.usage === 'stand' && (np.stand || p.style === 'curve') && p.style !== 'halo');
+  $('expTemplate').disabled = !(np.usage === 'wall' || p.style === 'halo' || /"(pins|balls)":\[\[/.test(p.tools || ''));
+  updateSection();
+}
+
+// ---------------------------------------------------------------- tasarım kodu ve sipariş
+const b64u = (u8) => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+async function designCode() {
+  const p = readParams(), d = {};
+  for (const k in p) if (String(p[k]) !== String(defaults[k]) && !(typeof p[k] === 'number' && parseFloat(defaults[k]) === p[k])) d[k] = p[k];
+  d._f = $('fontSel').value; d._m = mode;
+  const cs = new Blob([new TextEncoder().encode(JSON.stringify(d))]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return b64u(new Uint8Array(await new Response(cs).arrayBuffer()));
+}
+async function designLink() {
+  const base = MUSTERI ? location.origin + location.pathname : 'https://mikro3datolye.com.tr/harf-studyosu';
+  return base + '#t=' + await designCode();
+}
+async function applyCode(txt) {
+  const m = String(txt).match(/t=([A-Za-z0-9_-]{8,})/);
+  let code = m ? m[1] : (String(txt).match(/[A-Za-z0-9_-]{16,}/g) || []).sort((a, b) => b.length - a.length)[0];
+  if (!code) throw new Error('Metinde tasarım kodu bulunamadı.');
+  const b64 = code.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+  const u8 = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  const ds = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const d = JSON.parse(await new Response(ds).text());
+  document.querySelectorAll('[data-k]').forEach((el) => {
+    const k = el.dataset.k, v = k in d ? d[k] : defaults[k];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  });
+  if (d._f && [...$('fontSel').options].some((o) => o.value === d._f)) $('fontSel').value = d._f;
+  const logo = d._m === 'svg' || d._m === 'img';
+  setMode(logo ? d._m : 'text');
+  renderToolLists(); fitDone = false; schedule();
+  return { logo, mode: d._m, font: d._f };
+}
+const fontName = () => { const o = $('fontSel').selectedOptions[0]; return o ? o.textContent : ''; };
+function updateOrder() {
+  if (!$('orderSum')) return;
+  const p = normalizeParams(readParams()), s = result && result.stats;
+  const usageTr = { stand: 'Masada dik', flat: 'Masada yatık', wall: 'Duvara asılı', blade: 'Duvara dik (bayrak)' };
+  const rows = [
+    mode === 'text' ? ['Yazı', '“' + (p.text || '').trim().replace(/\n/g, ' / ') + '”'] : ['Logo', mode === 'svg' ? 'SVG dosyası' : 'Resim dosyası'],
+    mode === 'text' ? ['Font', fontName()] : null,
+    ['Stil', (STYLES.find((x) => x[0] === p.style) || ['', p.style])[1]],
+    s ? ['Ölçü', `${s.W.toFixed(0)} × ${s.H.toFixed(0)} × ${s.D.toFixed(0)} mm`] : null,
+    ['Kullanım', usageTr[p.usage] || p.usage],
+    s && s.lamps > 1 ? ['Parça', `${s.lamps} ayrı harf`] : null,
+  ].filter(Boolean);
+  $('orderSum').innerHTML = rows.map(([a, b]) => `<tr><td>${a}</td><td>${String(b).replace(/</g, '&lt;')}</td></tr>`).join('');
+  $('orderHint').textContent = mode === 'text' ? '' : 'Logo dosyası bağlantıya sığmaz: mesajı gönderdikten sonra dosyayı aynı sohbete ekleyin.';
+}
+async function sendOrder() {
+  updateOrder();
+  const lines = ['Merhaba! Mikro Harf Stüdyosu\'nda bir ışıklı harf tasarladım:'];
+  for (const tr of $('orderSum').rows) lines.push(`• ${tr.cells[0].textContent}: ${tr.cells[1].textContent}`);
+  lines.push(`• Işık rengi: ${$('oLight').selectedOptions[0].textContent}`);
+  lines.push(`• Gövde rengi: ${$('oBody').selectedOptions[0].textContent}`);
+  lines.push(`• Adet: ${Math.max(1, parseInt($('oQty').value) || 1)}`);
+  const note = $('oNote').value.trim(); if (note) lines.push(`• Not: ${note}`);
+  if (mode !== 'text') lines.push('(Logo dosyamı ayrıca gönderiyorum.)');
+  lines.push('', 'Tasarım: ' + await designLink());
+  window.open(`https://wa.me/${WA_NO}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
+}
+document.querySelectorAll('.codeCopy').forEach((b) => b.addEventListener('click', async () => {
+  const link = await designLink();
+  try { await navigator.clipboard.writeText(link); const t = b.innerHTML; b.textContent = 'Kopyalandı ✓'; setTimeout(() => { b.innerHTML = t; }, 1600); }
+  catch { prompt('Bağlantıyı kopyalayın:', link); }
+}));
+$('codeLoad').onclick = async () => {
+  try { const r = await applyCode($('codeIn').value); if (r.logo) alert('Müşteri ' + (r.mode === 'svg' ? 'SVG' : 'resim') + ' logo kullanmış: dosyasını Kaynak panelinden yükleyin.'); openPanel('kaynak'); }
+  catch (e) { alert('Tasarım okunamadı: ' + e.message); }
+};
+$('orderBtn').onclick = () => openPanel('siparis');
+$('orderSend').onclick = sendOrder;
+const previewColors = () => {
+  const l = $('oLight').value, b = $('oBody').value;
+  $('ledColor').value = l === 'rgb' ? '#ff4fb0' : l; if (b !== 'diger') $('bodyColor').value = b;
+  $('glow').checked = true; renderResult(result);
+};
+$('oLight').addEventListener('input', previewColors);
+$('oBody').addEventListener('input', previewColors);
+
+// ---------------------------------------------------------------- başlangıç
+const saved = loadParams();
+fillFontSelect(saved && saved._font);
+try {
+  if (localStorage.getItem('harf-studyosu-tema') === 'dark') document.documentElement.classList.add('dark');
+  if (localStorage.getItem('harf-studyosu-swap')) $('app').classList.add('swap');
+  openPanel(localStorage.getItem('harf-studyosu-panel') || 'kaynak');
+} catch { openPanel('kaynak'); }
+$('themeBtn').innerHTML = `<svg class="i"><use href="#i-${document.documentElement.classList.contains('dark') ? 'sun' : 'moon'}"/></svg>`;
+buildStyleCards();
+renderToolLists();
+updateVisibility();
+if (saved && saved._mode && saved._mode !== 'text') setMode('text');   // SVG / resim dosyası kalıcı değil: yazı ile başla
+if (matchMedia('(max-width: 820px)').matches) $('info').classList.add('closed');
+if (/[#&]t=/.test(location.hash)) { try { await applyCode(location.hash); } catch (e) { console.warn('tasarım kodu okunamadı', e); } }
+$('busy').style.display = 'block';
+$('busy').textContent = 'Geometri motoru yükleniyor…';
+try {
+  await initManifold();
+  $('busy').textContent = 'Hesaplanıyor…';
+  await run();
+} catch (e) {
+  showInfo(null, 'Başlatılamadı: ' + e.message + ' (İnternet bağlantısı gerekli.)');
+}
+</script>
+</body>
+</html>

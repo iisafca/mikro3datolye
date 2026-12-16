@@ -6,6 +6,7 @@ function araclar(){
   return [
     ['/maliyet-hesaplama', 'Maliyet hesaplama', 'Filament, elektrik, makine payı, işçilik ve fireyle baskının gerçek maliyeti ve önerilen satış fiyatı. G-code dosyasından otomatik doldurur.', 'hesap'],
     ['/stl-donustur', 'STL dönüştürücü', 'BIN, GLB, glTF, OBJ, PLY ve 3MF dosyalarını 50 MB\'a kadar STL\'ye çevirir. Dosya bilgisayarınızdan çıkmaz.', 'donustur'],
+    ['/harf-studyosu', 'Mikro Harf Stüdyosu', 'Yazınızı ya da logonuzu ışıklı harf lambaya çevirin: neon, halo, kutu tabela ve 11 stil. 3D görün, WhatsApp\'tan sipariş verin.', 'harf'],
     ['/gridfinity-tasarim', 'Gridfinity tasarım', 'Ölçüsünü seçtiğiniz düzenleyici kutuyu ya da çekmece taban plakasını 3D görün, STL olarak indirin.', 'izgara'],
   ];
 }
@@ -14,6 +15,7 @@ function aracIkon($ad){
   $p = [
     'hesap'    => '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 18h2M14 18h2"/>',
     'donustur' => '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+    'harf'     => '<path d="M5 20 10.5 4h3L19 20M7.4 14h9.2"/><path d="M3 22h18" opacity=".5"/>',
     'izgara'   => '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>',
   ];
   return '<svg viewBox="0 0 24 24" aria-hidden="true">'.($p[$ad] ?? '').'</svg>';
@@ -62,6 +64,11 @@ function loadAnalytics(){
 <meta property="og:title" content="'.$x($baslik).'">
 <meta property="og:description" content="'.$x($aciklama).'">
 <meta property="og:url" content="'.$url.'">
+<meta property="og:image" content="https://mikro3datolye.com.tr/og-araclar.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mikro 3D Atölye: 3D baskı için ücretsiz araçlar">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#1b1931" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5edda" media="(prefers-color-scheme: light)">

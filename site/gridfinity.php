@@ -11,6 +11,7 @@ echo aracBas('Gridfinity Kutu ve Taban Plakası Tasarlama', 'Ücretsiz Gridfinit
   ayak profili 0,8 pah + 1,8 düz + 2,15 pah (4,75 mm), istifleme dudağı 0,7 + 1,8 + 1,9 (üstü 0,8 mm düz kesilir),
   taban plakası profili 0,7 + 1,8 + 2,15 (4,65 mm). Ölçüler gridfinity-kap/src/gridfinity_bin.py ile aynıdır.
 -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Gridfinity Kutu ve Taban Plakası Tasarlayıcı","url":"https://mikro3datolye.com.tr/gridfinity-tasarim","description":"Ölçüsünü seçtiğiniz Gridfinity kutuyu (bölme, etiket rafı, kepçe, mıknatıs ve vida yuvası) ve çekmeceye göre taban plakasını 3D önizleyip STL olarak indirin.","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"tr","image":"https://mikro3datolye.com.tr/og-araclar.png","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"publisher":{"@type":"Organization","name":"Mikro 3D Atölye","url":"https://mikro3datolye.com.tr/"}}</script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
