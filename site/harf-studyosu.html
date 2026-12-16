@@ -165,7 +165,7 @@
   button.wa { background: #1fa855; border-color: #1fa855; color: #fff; font-weight: 600; }
   #orderBtn svg { margin-right: 6px; vertical-align: -4px; }
   /* telefon ve dar ekran: görünüm üstte, panel altta akar */
-  @media (max-width: 820px) {
+  @media (max-width: 1024px) {
     html, body { height: auto; }
     #app, #app.swap, #app.nopanel, #app.swap.nopanel { grid-template-columns: 1fr; grid-template-rows: 52px 50vh 52px auto; height: auto; min-height: 100dvh; }
     #app main, #app #rail, #app #panel { order: 0; }
@@ -3186,7 +3186,7 @@ buildStyleCards();
 renderToolLists();
 updateVisibility();
 if (saved && saved._mode && saved._mode !== 'text') setMode('text');   // SVG / resim dosyası kalıcı değil: yazı ile başla
-if (matchMedia('(max-width: 820px)').matches) $('info').classList.add('closed');
+if (matchMedia('(max-width: 1024px)').matches) $('info').classList.add('closed');
 if (/[#&]t=/.test(location.hash)) { try { await applyCode(location.hash); } catch (e) { console.warn('tasarım kodu okunamadı', e); } }
 $('busy').style.display = 'block';
 $('busy').textContent = 'Geometri motoru yükleniyor…';
