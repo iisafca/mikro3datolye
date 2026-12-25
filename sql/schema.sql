@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS materials(
 -- Panel ayarları (elektrik birim fiyatı, yazıcı gücü).
 CREATE TABLE IF NOT EXISTS settings(k VARCHAR(40) PRIMARY KEY, v VARCHAR(255) NOT NULL) CHARSET=utf8mb4;
 
+-- settings: ofis_anahtar (plaza ofisi okuma anahtarının sha256 özeti), ofis_tarih. Bkz. site/panel-ofis.php, site/ofis-veri.php.
 -- Panel ayarlarındaki maliyet oranları: kwh_price, printer_watt, printer_price, printer_life (saat), maint_hour (₺/sa), labor_rate (₺/sa), fail_pct (%).
 
 -- Baskılar. Maliyetler kayıt anındaki fiyatlarla saklanır; sonradan değişen filament fiyatı ya da oranlar eski kayıtları etkilemez.

@@ -422,6 +422,7 @@ function ek_ozet($db,$C,$S,$mats){
 </form></details>
 <?=og_panel($C,$S)?>
 <?=so_panel($db,$C)?>
+<?=ofis_panel($C,$S)?>
 <?php }
 
 /* ---------- Giderler ---------- */
