@@ -27,8 +27,7 @@ function urunKart($p){
   return '<article class="card">'
     .'<a class="pic" href="'.$u.'" tabindex="-1" aria-hidden="true">'.$pic.'</a>'
     .'<div class="in"><span class="cat">'.h($p['category']).'</span><h3><a href="'.$u.'">'.$n.'</a></h3>'
-    .($p['description'] ? '<p>'.h(kisalt($p['description'],130)).'</p>' : '')
     .'<div class="buy"><span class="price">'.tl($p['price']).'</span>'
-    .($p['shopier_url'] ? '<a class="btn sm" href="'.h($p['shopier_url']).'" rel="noopener">Satın al</a>' : '<a class="btn sm ghost" href="'.$u.'">İncele</a>')
-    .'</div><a class="more" href="'.h(urunMesaj($p)).'" rel="noopener">Renk ve kişiselleştirme için yazın</a></div></article>';
+    .($p['shopier_url'] ? '<a href="'.h($p['shopier_url']).'" rel="noopener" aria-label="'.$n.' satın al">Satın al</a>' : '<a href="'.$u.'" aria-label="'.$n.' incele">İncele</a>')
+    .'</div></div></article>';
 }

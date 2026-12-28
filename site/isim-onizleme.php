@@ -33,14 +33,14 @@ function isimOnizleme($p){
 @font-face{font-family:"Unbounded";font-style:normal;font-weight:200 900;font-display:swap;src:url(/unbounded-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 .pd-info{min-width:0}   /* uzun isim, sayfa sütununu genişletmesin */
 .io{min-width:0;width:100%;max-width:100%;flex:0 0 100%;box-sizing:border-box;margin:22px 0 18px;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--s-low,rgba(255,255,255,.03))}
-.io h2{font-size:1.5rem;text-transform:uppercase;margin-bottom:12px}
+.io h2{font-size:1.2rem;margin-bottom:12px}
 .io-stage{position:relative;display:grid;place-items:center;height:170px;border-radius:10px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,#3a3650 0,#1b1931 60%,#121028 100%);margin-bottom:14px}
 .io-stage.iki{height:240px}
 .io-stage::after{content:"";position:absolute;left:12%;right:12%;bottom:22px;height:14px;border-radius:7px;background:linear-gradient(#55506e,#2c2942);box-shadow:0 6px 14px rgba(0,0,0,.45)}
 .io-txt{position:relative;z-index:1;margin-bottom:22px;white-space:nowrap;line-height:1;font:800 64px/1 "Unbounded",var(--f-disp);color:var(--on,#fff);max-width:none;transition:color .2s}
 .io-txt>span{display:block;text-align:center}.io-stage.iki .io-txt{line-height:1.08}
 .io-txt.elyazi{font:italic 600 70px/1.1 var(--f-acc)}
-.io-txt.dar{font:800 82px/1 var(--f-disp);text-transform:uppercase;letter-spacing:.02em}
+.io-txt.dar{font:800 82px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em}
 .io-in{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:.9rem;color:var(--mut);margin-bottom:12px}
 .io-in input{font:600 1.15rem var(--f-body);padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
 .io-row{margin-bottom:12px}.io-l{display:block;font-weight:600;font-size:.9rem;color:var(--mut);margin-bottom:6px}
@@ -54,7 +54,7 @@ function isimOnizleme($p){
 .io-sw input:checked+span{outline:3px solid var(--sun);outline-offset:2px}
 .io-sw input:focus-visible+span{outline:3px solid var(--cyan);outline-offset:2px}
 .io-ck{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem;margin-bottom:12px}
-.io-not{font-size:.86rem;color:var(--mut);line-height:1.55;margin:4px 0 14px;padding:10px 12px;border-left:3px solid var(--sun);background:rgba(255,197,49,.07);border-radius:0 8px 8px 0}
+.io-not{font-size:.86rem;color:var(--mut);line-height:1.55;margin:4px 0 14px;padding:10px 12px;background:rgba(255,197,49,.07);border-radius:0 8px 8px 0}
 .io-not b{color:var(--text)}
 .io .btn{width:100%}
 </style>

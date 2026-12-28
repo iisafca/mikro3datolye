@@ -1,4 +1,4 @@
-<?php require 'config.php'; require 'urun-ortak.php';
+<?php require 'config.php'; require 'urun-ortak.php'; require 'vitrin-ortak.php';
 /* Google Merchant Center ürün dosyası. .htaccess, /urunler.xml adresini bu dosyaya yönlendirir.
    Merchant Center'da "Bir dosyadan ürün ekleyin" > "Planlanmış getirme" ile bu adres girilir; Google her gün çeker.
    Yayındaki ve fotoğrafı olan ürünler listelenir; panelde ya da Shopier eşitlemesiyle değişen ürünler ertesi getirmede güncellenir. */
@@ -16,6 +16,7 @@ foreach($db->query("SELECT * FROM products WHERE active=1 AND image IS NOT NULL 
     '<description>',x($desc),'</description>',
     '<link>',x(SITE.urunUrl($p)),'</link>',
     '<g:image_link>',x(SITE.'/uploads/'.$p['image']),'</g:image_link>',
+    implode('',array_map(fn($f)=>'<g:additional_image_link>'.x(SITE.'/uploads/'.$f).'</g:additional_image_link>',array_slice(urunFotolari($db,$p['id']),0,10))),
     '<g:availability>in_stock</g:availability>',
     '<g:price>',number_format((float)$p['price'],2,'.',''),' TRY</g:price>',
     '<g:condition>new</g:condition>',

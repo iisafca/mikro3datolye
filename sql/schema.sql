@@ -12,6 +12,15 @@ CREATE TABLE IF NOT EXISTS products(
 -- settings: shp_v, shp_last (son eşitleme), shp_upd (güncellenen ürün adları), shp_err (son hata).
 -- settings: ozelgun_mod (oto|kapali), ozelgun_gun (kaç gün önce, varsayılan 14), ozelgun_kapali (kullanılmayan temalar, virgüllü), ozelgun_erken (şimdiden açılan tema|son gün), ozelgun_not_<tema> (üst şerit yazısı). Eski yilbasi/yilbasi_not yalnız ozelgun_mod yokken okunur. Bkz. site/ozelgun.php.
 
+-- Ürün galerisi ve müşteri yorumları (panel-vitrin.php). product_images.src = Shopier adresi; file boşsa kayıt gösterilmez ama silinen fotoğraf geri gelmesin diye durur.
+CREATE TABLE IF NOT EXISTS product_images(
+ id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NOT NULL, file VARCHAR(80) NOT NULL DEFAULT '', src VARCHAR(255) NULL,
+ sort INT NOT NULL DEFAULT 0, INDEX(product_id)) CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS reviews(
+ id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NULL, source VARCHAR(30) NOT NULL DEFAULT 'Dolap', author VARCHAR(60) NOT NULL DEFAULT '',
+ body VARCHAR(1000) NOT NULL DEFAULT '', image VARCHAR(80) NOT NULL DEFAULT '', sort INT NOT NULL DEFAULT 0,
+ active TINYINT(1) NOT NULL DEFAULT 1) CHARSET=utf8mb4;
+
 -- Stok: filament ve diğer malzemeler. Birim maliyet = pack_price / pack_size (örn. 650 ₺ / 1000 g).
 CREATE TABLE IF NOT EXISTS materials(
  id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, kind VARCHAR(60) NOT NULL DEFAULT 'Filament',

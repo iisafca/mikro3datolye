@@ -339,3 +339,10 @@ button.sx:hover{transform:none;box-shadow:none}
 .shpe{margin:0;padding:8px 12px;color:var(--neg,#ff4f7b);font-size:.86rem;border-bottom:1px solid var(--line)}
 .shpf{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;font-size:.84rem;color:var(--mut)}
 @media(max-width:640px){.shpn{flex-wrap:wrap}.shpn form{width:100%}.shpn form button{flex:1}}
+
+/* Ürün galerisi ve yorum görüntüleri */
+.gal{margin-top:16px;padding-top:14px;border-top:1px solid var(--line,rgba(128,128,128,.3))}
+.gal-l{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+.gal-l form{display:flex;flex-direction:column;gap:6px;width:130px;margin:0}
+.gal-l img{width:130px;height:130px;object-fit:cover;border-radius:8px}
+.yo-g{width:72px;height:96px;object-fit:cover;object-position:top;border-radius:8px;float:left;margin-right:10px}

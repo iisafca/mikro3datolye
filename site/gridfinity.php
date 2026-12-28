@@ -20,6 +20,7 @@ echo aracBas('Gridfinity Kutu ve Taban Plakası Tasarlama', 'Ücretsiz Gridfinit
 } }
 </script>
 <style>
+.gf{color-scheme:dark}
 .gf{--gf-ust:76px}
 @media(max-width:640px){.gf{--gf-ust:64px}}
 .gf{--bg:#14131c;--pn:#1d1c28;--pn2:#262535;--ln:#34334a;--tx:#ecebf5;--mu:#a9a7bf;--ac:#ffc531;--on:#2b1f00;--ok:#5bd08a;--er:#ff8a9a}

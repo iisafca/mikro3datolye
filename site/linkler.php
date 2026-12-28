@@ -17,19 +17,19 @@ $noteLines = array_values(array_filter(array_map('trim', explode("\n", $note)), 
 <meta name="description" content="Mikro 3D Atölye'nin web sitesi, Instagram, Shopier ve Dolap mağazaları ve WhatsApp hattı tek sayfada.">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#1b1931" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f5edda" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131224" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f3f7" media="(prefers-color-scheme: light)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/app-icon.php?s=180&amp;v=2">
 <script>(function(){var d=document.documentElement,K="m3d_tema",s=null;try{s=localStorage.getItem(K)}catch(e){}if(s==="light"||s==="dark")d.setAttribute("data-theme",s)})();</script>
-<link rel="preload" href="/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=14">
+<link rel="preload" href="/unbounded-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=16">
 <style>
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .lk{flex:1;width:100%;max-width:480px;margin:0 auto;padding:48px 16px 32px;text-align:center}
 .lk .mark{width:84px;height:84px;margin:0 auto 18px}
-.lk h1{font-size:clamp(2.2rem,9vw,2.9rem);text-transform:uppercase;color:var(--cream);letter-spacing:.04em}
-.lk .sub{font:italic 600 1.1rem/1.4 var(--f-acc);color:var(--mut);margin:8px 0 30px}
+.lk h1{font-size:clamp(2.2rem,9vw,2.9rem);color:var(--cream)}
+.lk .sub{font:400 1.1rem/1.4 var(--f-met);color:var(--mut);margin:8px 0 30px}
 .lk ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .lk a.row{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;border-radius:var(--r);background:var(--s-high);color:var(--text);text-decoration:none;text-align:left;box-shadow:var(--hard);transition:transform .15s,box-shadow .15s}
 .lk a.row:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--s-deep)}
@@ -38,7 +38,7 @@ body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .lk .b-sun{background:var(--sun);color:var(--on-sun)} .lk .b-berry{background:var(--berry);color:#fff}
 .lk .b-cyan{background:var(--cyan);color:var(--on-cyan)} .lk .b-cream{background:#ffe7ba;color:#2b1f00;box-shadow:inset 0 0 0 2px rgba(43,31,0,.3)}
 .lk .tx{flex:1;min-width:0}
-.lk .tx b{display:block;font:800 1.3rem/1.1 var(--f-disp);letter-spacing:.04em;text-transform:uppercase}
+.lk .tx b{display:block;font:500 1.3rem/1.1 var(--f-disp)}
 .lk .tx small{display:block;color:var(--mut);font-size:.92rem;margin-top:3px}
 .lk .go{width:20px;height:20px;flex:none;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lk .thx{margin-top:34px;color:var(--mut);font-size:.95rem}

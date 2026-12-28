@@ -33,11 +33,11 @@ function ogSusler(){
     'hilal'=>[ogSvg("viewBox='0 0 24 24'><path d='$hilal' fill='#f2c14e'/><path d='".ogYildiz(18.6,12,3.6)."' fill='#f2c14e'/>"),
       'width:26px;height:26px;top:-15px;left:-12px;transform:rotate(-15deg)'],
     'balon'=>[ogSvg("viewBox='0 0 20 34'><path d='M10 21q-3 4 0 7t0 6' stroke='#666' stroke-width='1' fill='none'/><ellipse cx='10' cy='10' rx='8' ry='9.5' fill='#e11d48'/><path d='M8.6 19.2h2.8L10 21.4z' fill='#e11d48'/><ellipse cx='7' cy='6.5' rx='2' ry='3' fill='#fff' opacity='.55'/>"),
-      'width:18px;height:31px;top:-22px;left:-8px;transform:rotate(-14deg)'],
+      'width:18px;height:31px;top:-16px;left:-8px;transform:rotate(-14deg)'],
     'papyon'=>[ogSvg("viewBox='0 0 32 16'><path d='M2 2l12 5v2L2 14zM30 2L18 7v2l12 5z' fill='#f4a261' stroke='#2b1300' stroke-width='1.2' stroke-linejoin='round'/><rect x='13' y='5' width='6' height='6' rx='1.5' fill='#e76f51' stroke='#2b1300' stroke-width='1.2'/>"),
       'width:30px;height:15px;bottom:-10px;left:50%;transform:translateX(-50%) rotate(-6deg)'],
     'bayrak'=>[ogSvg("viewBox='0 0 32 30'><path d='M1.5 1v29' stroke='#666' stroke-width='1.8'/><rect x='2.5' y='1' width='29' height='19' rx='1.5' fill='#e30a17'/><circle cx='12.5' cy='10.5' r='4.8' fill='#fff'/><circle cx='13.8' cy='10.5' r='3.85' fill='#e30a17'/><path d='".ogYildiz(19.6,10.5,2.6,.4)."' fill='#fff'/>"),
-      'width:26px;height:24px;top:-19px;left:-10px;transform:rotate(-8deg)'],
+      'width:26px;height:24px;top:-15px;left:-10px;transform:rotate(-8deg)'],
     'kep'=>[ogSvg("viewBox='0 0 32 24'><path d='M7 10.5v6c0 2 4 4 9 4s9-2 9-4v-6l-9 3.6z' fill='#111827'/><path d='M16 2L31 8 16 14 1 8z' fill='#1f2937' stroke='#ffd166' stroke-width='.8'/><path d='M27 9v8' stroke='#ffd166' stroke-width='1.4'/><circle cx='27' cy='17.6' r='1.4' fill='#ffd166'/>"),
       'width:28px;height:21px;top:-14px;left:-9px;transform:rotate(-14deg)'],
     // kayan şerit ayraçları (maske, siyah)
@@ -72,7 +72,7 @@ function ogTanim(){
       'parca'=>'yildiz','sus'=>'hilal','ayr'=>'a_hilal','ikon'=>'gift',
       'pill'=>'Bayrama özel hediyeler','rozet'=>'Bayram hediyesi','serit'=>'Bayram hediyesi',
       'not'=>'Ramazan Bayramı hediyeleri atölyede size özel basılıyor, bayrama yetişmesi için erken sipariş verin.'],
-    'cocuk'=>['ad'=>'23 Nisan','a'=>'#c8102e','b'=>'#ffc531','bi'=>'#2b1f00','c'=>'#1d4ed8','ci'=>'#fff','p'=>'#fff','pa'=>'#fff',
+    'cocuk'=>['ad'=>'23 Nisan','a'=>'#c8102e','b'=>'#ffe9a8','bi'=>'#2b1f00','c'=>'#1d4ed8','ci'=>'#fff','p'=>'#fff','pa'=>'#fff',
       'parca'=>'konfeti','renk'=>'#e30a17,#ffc531,#53dffc,#7be08a,#ff8fc1','susleme'=>'bayrak','bcolors'=>'#e30a17,#ffc531,#53dffc,#7be08a,#ff8fc1','sus'=>'balon','ayr'=>'a_yildiz','ikon'=>'star',
       'pill'=>"23 Nisan'a özel",'rozet'=>'Çocuklara hediye','serit'=>'Çocuklara isimli hediye',
       'not'=>'23 Nisan Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun! Çocuklara isimli hediyeler atölyede basılıyor.'],
@@ -175,7 +175,7 @@ function ogHead($db){
   $css=':root{--og-a:'.$t['a'].';--og-b:'.$t['b'].';--og-bi:'.$t['bi'].';--og-c:'.$t['c'].';--og-ci:'.$t['ci'].';--og-p:'.$t['p'].';--og-pa:'.$t['pa'].';--og-ayr:'.$Su[$t['ayr']].'}';
   if($t['sus']) $css.='.logo .mark::after{content:"";'.$Su[$t['sus']][1].';background:'.$Su[$t['sus']][0].' center/contain no-repeat}';
   if($t['kapak']) $css.='.hero-art .pola::before{content:"";background:'.$Su[$t['kapak']].' 0 0/100% 100% no-repeat}';
-  return '<link rel="stylesheet" href="/ozelgun.css?v=1"><style>'.$css.'</style>';
+  return '<link rel="stylesheet" href="/ozelgun.css?v=2"><style>'.$css.'</style>';
 }
 // <body> açılışından hemen sonra
 function ogBar($db,$link='/#urunler'){

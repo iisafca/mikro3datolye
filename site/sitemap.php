@@ -1,4 +1,4 @@
-<?php require 'config.php'; require 'urun-ortak.php'; require 'yazi-ortak.php';
+<?php require 'config.php'; require 'urun-ortak.php'; require 'yazi-ortak.php'; require 'vitrin-ortak.php';
 /* Site haritası: ana sayfa + yayındaki her ürün (fotoğrafıyla) + rehber yazıları + gizlilik sayfası. .htaccess, /sitemap.xml adresini
    bu dosyaya yönlendirir; yeni ürün ya da yazı eklediğinizde Google'a ayrıca bir şey bildirmeniz gerekmez. */
 header('Content-Type: application/xml; charset=utf-8');
@@ -7,7 +7,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>',"\n",'<urlset xmlns="http://www.si
 echo '  <url><loc>',x(SITE.'/'),'</loc></url>',"\n";
 foreach($db->query("SELECT id,name,image FROM products WHERE active=1 ORDER BY id DESC") as $p){
   echo '  <url><loc>',x(SITE.urunUrl($p)),'</loc>';
-  if(!empty($p['image'])) echo '<image:image><image:loc>',x(SITE.'/uploads/'.$p['image']),'</image:loc></image:image>';
+  foreach(array_merge(array_filter([$p['image']]),urunFotolari($db,$p['id'])) as $f) echo '<image:image><image:loc>',x(SITE.'/uploads/'.$f),'</image:loc></image:image>';
   echo '</url>',"\n";
 }
 // Rehber: yalnızca yayında yazı varsa listelenir; her yazı son güncellenme tarihiyle (lastmod)

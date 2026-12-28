@@ -43,7 +43,7 @@ function shp_sync($db){
   if(!$ids){ shp_set($db,'shp_err','Shopier mağaza sayfasında ürün bulunamadı (sayfa yapısı değişmiş olabilir).'); return 'Shopier mağazasında ürün bulunamadı; ürünlere dokunulmadı.'; }
   shp_link_ids($db);
   $known=[]; foreach($db->query("SELECT * FROM products WHERE shopier_id IS NOT NULL") as $p) $known[$p['shopier_id']]=$p;
-  $new=0; $upd=[]; $gone=0; $fail=0;
+  $new=0; $upd=[]; $gone=0; $fail=0; $foto=0; $kalan=0; $bitis=time()+60;   // fotoğraf indirmeye en fazla 1 dakika ayrılır; kalanlar sonraki eşitlemede alınır
 
   foreach(array_slice($ids,0,SHP_MAX) as $sid){
     $r=shopierRead('https://www.shopier.com/'.SHP_STORE.'/'.$sid);
@@ -54,7 +54,8 @@ function shp_sync($db){
     if(!$p){   // yeni ürün: gizli olarak eklenir, onay bekler
       $file=$img!==''?urlImg($img):null;
       $db->prepare("INSERT INTO products(name,category,price,description,image,shopier_url,active,shopier_id,shp_state,shp_data,name_preview) VALUES(?,?,?,?,?,?,0,?,'new',?,?)")
-         ->execute([$r['name'],'Genel',num($r['price']),$r['description'],$file,$r['url'],$sid,json_encode($cur,JSON_UNESCAPED_UNICODE),mb_stripos(str_replace(['İ','I'],'i',$r['name']),'isimlik')!==false?1:0]);
+         ->execute([$r['name'],kategoriTahmin($r['name']),num($r['price']),$r['description'],$file,$r['url'],$sid,json_encode($cur,JSON_UNESCAPED_UNICODE),mb_stripos(str_replace(['İ','I'],'i',$r['name']),'isimlik')!==false?1:0]);
+      [$fe,$fk]=galeri_esitle($db,(int)$db->lastInsertId(),$r['images'],$bitis); $foto+=$fe; $kalan+=$fk;
       $new++; continue;
     }
     $old=json_decode((string)$p['shp_data'],true);
@@ -69,6 +70,7 @@ function shp_sync($db){
     $set[]='shp_data=?'; $val[]=json_encode($cur,JSON_UNESCAPED_UNICODE); $val[]=$p['id'];
     $db->prepare("UPDATE products SET ".implode(',',$set)." WHERE id=?")->execute($val);
     if(count($set)>1 && is_array($old)) $upd[]=$cur['n'];
+    if($p['shp_state']!=='ignored'){ [$fe,$fk]=galeri_esitle($db,(int)$p['id'],$r['images'],$bitis); $foto+=$fe; $kalan+=$fk; }
   }
 
   // Mağaza listesinde görünmeyen ürünler: önce ürün sayfası ayrıca denenir; gerçekten kalkmışsa sitede gizlenir.
@@ -81,7 +83,7 @@ function shp_sync($db){
 
   if($upd){ $prev=trim($db->query("SELECT v FROM settings WHERE k='shp_upd'")->fetchColumn()?:''); shp_set($db,'shp_upd',implode(', ',array_unique(array_merge($prev!==''?explode(', ',$prev):[],$upd)))); }
   shp_set($db,'shp_err',$fail?$fail.' Shopier ürünü okunamadı; bir sonraki eşitlemede tekrar denenecek.':'');
-  $o=[]; if($new) $o[]=$new.' yeni ürün onayınızı bekliyor'; if($upd) $o[]=count($upd).' ürün güncellendi'; if($gone) $o[]=$gone.' ürün Shopier\'den kalktığı için gizlendi';
+  $o=[]; if($foto) $o[]=$foto.' fotoğraf eklendi'; if($kalan) $o[]=$kalan.' fotoğraf alınamadı, "Şimdi eşitle"ye yeniden basın'; if($new) $o[]=$new.' yeni ürün onayınızı bekliyor'; if($upd) $o[]=count($upd).' ürün güncellendi'; if($gone) $o[]=$gone.' ürün Shopier\'den kalktığı için gizlendi';
   return $o ? 'Shopier eşitlendi: '.implode(', ',$o).'.' : 'Shopier eşitlendi; değişiklik yok.';
 }
 

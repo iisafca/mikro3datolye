@@ -33,12 +33,12 @@ function loadAnalytics(){
 <meta property="og:image:alt" content="Mikro 3D Atölye: 3D baskı için ücretsiz araçlar">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#1b1931" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f5edda" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131224" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f3f7" media="(prefers-color-scheme: light)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/app-icon.php?s=180&amp;v=2">
-<script>(function(){var d=document.documentElement,K="m3d_tema",C={dark:"#1b1931",light:"#f5edda"};function sys(){return window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}function bar(){var t=d.getAttribute("data-theme"),m=document.querySelectorAll("meta[name=theme-color]");for(var i=0;i<m.length;i++)m[i].content=t?C[t]:(/light/.test(m[i].media)?C.light:C.dark)}var s=null;try{s=localStorage.getItem(K)}catch(e){}if(s==="light"||s==="dark"){d.setAttribute("data-theme",s);bar()}window.temaDegis=function(){var n=(d.getAttribute("data-theme")||sys())==="light"?"dark":"light";try{if(n===sys()){d.removeAttribute("data-theme");localStorage.removeItem(K)}else{d.setAttribute("data-theme",n);localStorage.setItem(K,n)}}catch(e){d.setAttribute("data-theme",n)}bar()}})();</script>
-<link rel="stylesheet" href="/site.css?v=14">
+<script>(function(){var d=document.documentElement,K="m3d_tema",C={dark:"#131224",light:"#f3f3f7"};function sys(){return window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}function bar(){var t=d.getAttribute("data-theme"),m=document.querySelectorAll("meta[name=theme-color]");for(var i=0;i<m.length;i++)m[i].content=t?C[t]:(/light/.test(m[i].media)?C.light:C.dark)}var s=null;try{s=localStorage.getItem(K)}catch(e){}if(s==="light"||s==="dark"){d.setAttribute("data-theme",s);bar()}window.temaDegis=function(){var n=(d.getAttribute("data-theme")||sys())==="light"?"dark":"light";try{if(n===sys()){d.removeAttribute("data-theme");localStorage.removeItem(K)}else{d.setAttribute("data-theme",n);localStorage.setItem(K,n)}}catch(e){d.setAttribute("data-theme",n)}bar()}})();</script>
+<link rel="stylesheet" href="/site.css?v=16">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"3D Baskı Maliyet Hesaplama","url":"https://mikro3datolye.com.tr/maliyet-hesaplama","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"tr","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"publisher":{"@type":"Organization","name":"Mikro 3D Atölye","url":"https://mikro3datolye.com.tr/"}}</script>
 <style>
 .mh{background:var(--paper);padding:52px 0 80px}
@@ -48,7 +48,7 @@ function loadAnalytics(){
 .mh-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px;align-items:start}
 @media(max-width:860px){.mh-grid{grid-template-columns:1fr}}
 .mh fieldset{border:2px solid var(--line);border-radius:var(--r);padding:16px 18px 18px;margin:0 0 16px;background:var(--ice)}
-.mh legend{font:800 1.15rem/1 var(--f-disp);letter-spacing:.04em;text-transform:uppercase;padding:0 6px}
+.mh legend{font:500 1.15rem/1 var(--f-disp);padding:0 6px}
 .mh .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .mh label{display:flex;flex-direction:column;gap:5px;font-size:.86rem;font-weight:600;color:var(--mut)}
 .mh input{font:500 1rem/1.2 var(--f-body);color:var(--text);background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:10px 11px;width:100%;min-width:0}
@@ -66,7 +66,7 @@ function loadAnalytics(){
 .res td:last-child{text-align:right;font-weight:700;white-space:nowrap}
 .res td small{display:block;color:var(--mut);font-weight:400;font-size:.8rem}
 .res .bar{height:5px;border-radius:3px;background:var(--sun);margin-top:5px;opacity:.75}
-.res .tot td{border-bottom:0;padding-top:12px;font:800 1.45rem/1 var(--f-disp);letter-spacing:.02em}
+.res .tot td{border-bottom:0;padding-top:12px;font:500 1.45rem/1 var(--f-disp);letter-spacing:.02em}
 .res .tot td:last-child{color:var(--sun-t)}
 .res .per td{border-bottom:0;font-weight:700}
 .res .no{color:var(--mut);font-weight:400}
@@ -74,7 +74,7 @@ function loadAnalytics(){
 .price h3{font-size:1.2rem;margin-bottom:10px}
 .price .f{grid-template-columns:repeat(3,minmax(0,1fr))}
 .price .out{margin-top:14px;line-height:1.7}
-.price .big{font:800 2rem/1 var(--f-disp);color:var(--sun-t);display:block;margin:4px 0 6px}
+.price .big{font:500 2rem/1 var(--f-disp);color:var(--sun-t);display:block;margin:4px 0 6px}
 .pos{color:#5bd08a}.neg{color:var(--pink-t)}
 [data-theme=light] .pos{color:#16803c}
 .acts2{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -86,7 +86,7 @@ function loadAnalytics(){
 .gz{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:2px dashed var(--line);border-radius:var(--r);padding:22px 16px;margin-bottom:16px;background:var(--ice);cursor:pointer;color:var(--text);transition:border-color .15s,background .15s}
 .gz:hover,.gz.ust{border-color:var(--sun)}
 .gz.ust{background:var(--s-high)}
-.gz b{font:800 1.25rem/1.1 var(--f-disp);letter-spacing:.04em;text-transform:uppercase}
+.gz b{font:500 1.25rem/1.1 var(--f-disp)}
 .gz small{color:var(--mut);font-size:.84rem;max-width:52ch}
 .gz input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .gmsg{margin:-6px 0 16px;font-size:.9rem;line-height:1.5;padding:10px 14px;border-radius:8px;background:var(--ice);border-left:4px solid var(--sun)}
@@ -96,7 +96,7 @@ function loadAnalytics(){
 @media(max-width:860px){
   .res{position:static;scroll-margin-top:80px}
   .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--s-high);color:var(--text);text-decoration:none;box-shadow:0 -4px 14px rgba(0,0,0,.25);font-size:.9rem}
-  .mbar b{font:800 1.35rem/1 var(--f-disp);color:var(--sun-t)}
+  .mbar b{font:500 1.35rem/1 var(--f-disp);color:var(--sun-t)}
   .mbar[hidden]{display:none}
   body.has-mbar footer{padding-bottom:80px}
 }

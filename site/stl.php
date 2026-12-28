@@ -33,12 +33,12 @@ function loadAnalytics(){
 <meta property="og:image:alt" content="Mikro 3D Atölye: 3D baskı için ücretsiz araçlar">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#1b1931" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f5edda" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131224" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f3f7" media="(prefers-color-scheme: light)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/app-icon.php?s=180&amp;v=2">
-<script>(function(){var d=document.documentElement,K="m3d_tema",C={dark:"#1b1931",light:"#f5edda"};function sys(){return window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}function bar(){var t=d.getAttribute("data-theme"),m=document.querySelectorAll("meta[name=theme-color]");for(var i=0;i<m.length;i++)m[i].content=t?C[t]:(/light/.test(m[i].media)?C.light:C.dark)}var s=null;try{s=localStorage.getItem(K)}catch(e){}if(s==="light"||s==="dark"){d.setAttribute("data-theme",s);bar()}window.temaDegis=function(){var n=(d.getAttribute("data-theme")||sys())==="light"?"dark":"light";try{if(n===sys()){d.removeAttribute("data-theme");localStorage.removeItem(K)}else{d.setAttribute("data-theme",n);localStorage.setItem(K,n)}}catch(e){d.setAttribute("data-theme",n)}bar()}})();</script>
-<link rel="stylesheet" href="/site.css?v=14">
+<script>(function(){var d=document.documentElement,K="m3d_tema",C={dark:"#131224",light:"#f3f3f7"};function sys(){return window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}function bar(){var t=d.getAttribute("data-theme"),m=document.querySelectorAll("meta[name=theme-color]");for(var i=0;i<m.length;i++)m[i].content=t?C[t]:(/light/.test(m[i].media)?C.light:C.dark)}var s=null;try{s=localStorage.getItem(K)}catch(e){}if(s==="light"||s==="dark"){d.setAttribute("data-theme",s);bar()}window.temaDegis=function(){var n=(d.getAttribute("data-theme")||sys())==="light"?"dark":"light";try{if(n===sys()){d.removeAttribute("data-theme");localStorage.removeItem(K)}else{d.setAttribute("data-theme",n);localStorage.setItem(K,n)}}catch(e){d.setAttribute("data-theme",n)}bar()}})();</script>
+<link rel="stylesheet" href="/site.css?v=16">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"BIN'den STL'ye Dönüştürücü","url":"https://mikro3datolye.com.tr/stl-donustur","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":"tr","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"publisher":{"@type":"Organization","name":"Mikro 3D Atölye","url":"https://mikro3datolye.com.tr/"}}</script>
 <style>
 .st{background:var(--paper);padding:52px 0 80px}
@@ -48,7 +48,7 @@ function loadAnalytics(){
 .dz{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:2px dashed var(--line);border-radius:var(--r);padding:38px 18px;background:var(--ice);cursor:pointer;color:var(--text);transition:border-color .15s,background .15s}
 .dz:hover,.dz.ust{border-color:var(--sun)}
 .dz.ust{background:var(--s-high)}
-.dz b{font:800 1.5rem/1.1 var(--f-disp);letter-spacing:.04em;text-transform:uppercase}
+.dz b{font:500 1.5rem/1.1 var(--f-disp)}
 .dz small{color:var(--mut);font-size:.86rem;max-width:56ch}
 .dz input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .msg{margin:16px 0 0;font-size:.95rem;line-height:1.55;padding:12px 16px;border-radius:8px;background:var(--ice);border-left:4px solid var(--sun)}

@@ -299,7 +299,7 @@ function ek_post($db,$a,$id,$P,$watt,$kwh){
 }
 
 /* ---------- Ekran parçaları ---------- */
-const EK_TABS=['o'=>'Özet','m'=>'Stok','r'=>'Şablonlar','b'=>'Baskılar','s'=>'Satışlar','g'=>'Giderler','p'=>'Site ürünleri','y'=>'Yazılar','l'=>'Linkler','v'=>'Reels'];
+const EK_TABS=['o'=>'Özet','m'=>'Stok','r'=>'Şablonlar','b'=>'Baskılar','s'=>'Satışlar','g'=>'Giderler','p'=>'Site ürünleri','d'=>'Yorumlar','y'=>'Yazılar','l'=>'Linkler','v'=>'Reels'];
 function ek_nav($t){
   $o=''; foreach(EK_TABS as $k=>$v) $o.='<a href="?t='.$k.'"'.($t===$k?' class="on"':'').'>'.$v.'</a>';
   return $o;
@@ -314,6 +314,7 @@ function ek_ic($n){
     'r'=>'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     'g'=>'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
     'p'=>'<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    'd'=>'<path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
     'y'=>'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
     'l'=>'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
     'v'=>'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>',
@@ -339,6 +340,7 @@ function ek_page($t,$db,$C,$S,$watt,$kwh,$mats,$today){
   if($t==='r'){ ek_sablon($db,$C,$watt,$kwh,$mats,$today); return true; }
   if($t==='v'){ ek_reels($db); return true; }
   if($t==='g'){ ek_gider($db,$C,$today); return true; }
+  if($t==='d'){ yorum_page($db,$C); return true; }
   if($t==='y'){ yazi_page($db,$C); return true; }
   if($t==='l'){ link_page($db,$C,$S); return true; }
   return false;

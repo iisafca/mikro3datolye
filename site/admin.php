@@ -1,4 +1,4 @@
-<?php require 'config.php'; require 'urun-ortak.php'; require 'panel-ek.php'; require 'panel-yazi.php'; require 'panel-link.php'; require 'panel-shopier.php'; require 'ozelgun.php'; require 'sohbet-ortak.php'; require 'panel-ofis.php';
+<?php require 'config.php'; require 'urun-ortak.php'; require 'panel-ek.php'; require 'panel-yazi.php'; require 'panel-link.php'; require 'panel-shopier.php'; require 'panel-vitrin.php'; require 'ozelgun.php'; require 'sohbet-ortak.php'; require 'panel-ofis.php';
 panel_session();
 /* Mikro 3D Atölye yönetim paneli: stok, baskılar, satışlar, ürünler. */
 
@@ -24,7 +24,7 @@ const CHANNELS=['Tanıdık','Shopier','Dolap','Instagram','WhatsApp','Elden','Di
 const SSTAT=['hazirlaniyor'=>'Hazırlanıyor','kargoda'=>'Kargoda','teslim'=>'Teslim edildi'];
 const AYLAR=['','Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 
-$t=$_GET['t']??'o'; if(!in_array($t,['o','m','r','b','s','g','p','y','l','v'],true)) $t='o';
+$t=$_GET['t']??'o'; if(!in_array($t,['o','m','r','b','s','g','p','d','y','l','v'],true)) $t='o';
 $ay=$_GET['ay']??date('Y-m'); if($ay!=='hepsi' && !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$ay)) $ay=date('Y-m');
 
 /* "Bu cihazda açık kalsın": imzalı çerez. Şifre değişirse tüm cihazlardaki çerezler geçersiz olur. */
@@ -75,11 +75,11 @@ function sw($hex){ return '<span class="sw" style="--c:'.h($hex?:'#9aa3ab').'"><
 function back($m=''){ global $t,$ay; if($m!=='') $_SESSION['flash']=$m; header('Location: admin.php?t='.$t.($ay!==date('Y-m')?'&ay='.$ay:'')); exit; }
 function per($col){ global $ay; if($ay==='hepsi') return ['1=1',[]]; $f=$ay.'-01'; return ["$col BETWEEN ? AND ?",[$f,date('Y-m-t',strtotime($f))]]; }
 function plabel(){ global $ay; if($ay==='hepsi') return 'Tüm zamanlar'; [$y,$m]=explode('-',$ay); return AYLAR[(int)$m].' '.$y; }
-function saveImg($f){
+function saveImg($f,$max=1000){
   if(!$f||$f['error']!==0)return null; $i=@getimagesize($f['tmp_name']);
   if(!$i||!in_array($i[2],[IMAGETYPE_JPEG,IMAGETYPE_PNG,IMAGETYPE_WEBP]))return null;
   $s=match($i[2]){IMAGETYPE_JPEG=>imagecreatefromjpeg($f['tmp_name']),IMAGETYPE_PNG=>imagecreatefrompng($f['tmp_name']),default=>imagecreatefromwebp($f['tmp_name'])};
-  $k=min(1,1000/max($i[0],$i[1])); $d=imagescale($s,max(1,(int)($i[0]*$k)),max(1,(int)($i[1]*$k)));
+  $k=min(1,$max/max($i[0],$i[1])); $d=imagescale($s,max(1,(int)($i[0]*$k)),max(1,(int)($i[1]*$k)));
   if(!is_dir(__DIR__.'/uploads'))mkdir(__DIR__.'/uploads',0755); $n=bin2hex(random_bytes(8)).'.webp'; imagewebp($d,__DIR__.'/uploads/'.$n,80); return $n;}
 /* Fotoğrafı linkten alır (örn. Shopier ürün fotoğrafı): sunucu indirir, saveImg ile küçültüp kaydeder. */
 /* Adres https ise ve iç ağa gitmiyorsa [host, port, ip] döner; değilse null. */
@@ -174,7 +174,7 @@ function sstat($v){ return array_key_exists($v,SSTAT) ? $v : 'teslim'; }
 
 $ok=!empty($_SESSION['ok']); $S=[];
 if($ok){ migrate($db); $S=$db->query("SELECT k,v FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR); }
-if($ok){ ek_migrate($db,$S); yazi_migrate($db,$S); link_migrate($db,$S); shp_migrate($db,$S);
+if($ok){ ek_migrate($db,$S); yazi_migrate($db,$S); link_migrate($db,$S); shp_migrate($db,$S); vitrin_migrate($db,$S);
   if(($S['io_v']??'')!=='1'){ $db->exec("UPDATE products SET name_preview=2 WHERE name_preview=1 AND (description LIKE '%2 isimli%' OR description LIKE '%iki isimli%')"); $db->exec("REPLACE INTO settings(k,v) VALUES('io_v','1')"); }
   if($_SERVER['REQUEST_METHOD']==='GET' && !isset($_GET['csv']) && !isset($_GET['yedek'])) register_shutdown_function(function() use($db,$S){
     // Haftalık e-posta yedeği sayfa gönderildikten sonra çalışır; e-posta yavaşsa paneli bekletmez.
@@ -253,6 +253,7 @@ if($ok && $_SERVER['REQUEST_METHOD']==='POST' && !isset($_POST['login'])){
   yazi_post($db,$a,$id,$P);
   link_post($db,$a,$id,$P);
   shp_post($db,$a,$id,$P);
+  vitrin_post($db,$a,$id,$P);
   og_post($db,$a,$P);
   so_post($db,$a,$P);
   ofis_post($db,$a);
@@ -361,7 +362,7 @@ if($ok){
 $today=date('Y-m-d');
 $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
-<title>Atölye paneli</title><link rel="stylesheet" href="style.css?v=12">
+<title>Atölye paneli</title><link rel="stylesheet" href="style.css?v=13">
 <link rel="manifest" href="admin-manifest.json"><meta name="theme-color" content="#1b1931">
 <link rel="icon" type="image/png" href="app-icon.php?s=192&amp;v=2"><link rel="apple-touch-icon" href="app-icon.php?s=180&amp;v=2">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Atölye">
@@ -476,12 +477,13 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <?php endforeach; if(!$sales): ?><tr><td colspan="9" class="empty"><?=h(plabel())?> için kayıtlı satış yok.</td></tr><?php endif; ?></table></div>
 
 <?php else: /* ================= ÜRÜNLER (sitede görünenler) ================= */ ?>
+<datalist id="kats"><?php foreach(KATEGORILER as $k): ?><option value="<?=h($k)?>"></option><?php endforeach; ?></datalist>
 <details class="add"><summary>+ Yeni ürün ekle</summary>
 <div class="shp" id="shp" data-c="<?=h($_SESSION['csrf'])?>"><label class="lbl">Shopier linkinden doldur (isteğe bağlı)<span class="shp-r"><input id="shpUrl" inputmode="url" placeholder="https://www.shopier.com/mikro3datolye/..."><button type="button" class="alt" id="shpGo">Bilgileri getir</button></span></label>
 <p class="hint" id="shpMsg">Shopier'deki ürünün linkini yapıştırın: ad, fiyat, açıklama ve fotoğraf aşağıya gelir. Kaydetmeden önce kontrol edip düzeltebilirsiniz.</p><div class="shp-imgs" id="shpImgs"></div></div>
 <form method="post" enctype="multipart/form-data" class="row" id="padd"><?=$C?><input type="hidden" name="a" value="padd">
 <label class="lbl">Ürün adı<input name="name" required placeholder="örn. Ledli İsimlik"></label>
-<label class="lbl">Kategori<input name="category" placeholder="örn. Ev Dekorasyon"></label>
+<label class="lbl">Kategori<input name="category" list="kats" placeholder="Listeden seçin"></label>
 <label class="lbl">Fiyat (₺)<input name="price" inputmode="decimal" required placeholder="0"></label>
 <label class="lbl">Shopier ürün linki<input name="shopier_url" placeholder="https://..."></label>
 <label class="lbl">Fotoğraf<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
@@ -494,14 +496,14 @@ $C=$ok?'<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">':'';
 <?php foreach($db->query("SELECT * FROM products ORDER BY id DESC") as $p): ?><tr id="pr<?=$p['id']?>"><td><?=h($p['name'])?><br><small><?=h($p['category'])?></small></td><td><?=tl($p['price'])?></td>
 <td><?=$p['active']?'Yayında<br><small><a href="'.h(urunUrl($p)).'" target="_blank" rel="noopener">Sayfayı gör</a></small>':(($p['shp_state']??'')==='new'?'<b class="neg">Onay bekliyor</b><br><small>Shopier\'den geldi</small>':'Gizli')?></td>
 <td class="act"><details class="ed"><summary>Düzenle</summary><form method="post" enctype="multipart/form-data" class="row"><?=$C?><input type="hidden" name="a" value="pedit"><input type="hidden" name="id" value="<?=$p['id']?>">
-<label class="lbl">Ad<input name="name" value="<?=h($p['name'])?>" required></label><label class="lbl">Kategori<input name="category" value="<?=h($p['category'])?>"></label>
+<label class="lbl">Ad<input name="name" value="<?=h($p['name'])?>" required></label><label class="lbl">Kategori<input name="category" list="kats" value="<?=h($p['category'])?>"></label>
 <label class="lbl">Fiyat (₺)<input name="price" inputmode="decimal" value="<?=h($p['price']+0)?>"></label><label class="lbl full">Shopier ürün linki<input name="shopier_url" value="<?=h($p['shopier_url'])?>" placeholder="https://..."></label>
 <label class="lbl full">Google başlığı (isteğe bağlı, ~50 karakter; boşsa ürün adı kullanılır)<input name="seo_title" maxlength="70" value="<?=h($p['seo_title']??'')?>" placeholder="örn. Ledli İsimlik – İsme Özel Işıklı İsimlik"></label>
 <label class="lbl full">Açıklama<textarea name="description" rows="4"><?=h($p['description'])?></textarea></label>
 <label class="lbl full">Ürün sayfasında isim önizleme<select name="name_preview"><?php foreach(['0'=>'Gösterme','1'=>'Tek isim (tek satır)','2'=>'İki isim (iki satır)'] as $k=>$v): ?><option value="<?=$k?>"<?=(int)($p['name_preview']??0)===(int)$k?' selected':''?>><?=$v?></option><?php endforeach; ?></select></label>
 <label class="lbl full">Yeni fotoğraf (değiştirmek isterseniz)<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
 <label class="lbl full">ya da fotoğraf linki<input name="image_url" placeholder="https://... (örn. Shopier'deki ürün fotoğrafı)"></label>
-<button>Kaydet</button></form></details>
+<button>Kaydet</button></form><?=galeri_panel($db,$C,$p)?></details>
 <form method="post"><?=$C?><input type="hidden" name="id" value="<?=$p['id']?>"><button class="alt" name="a" value="ptog"><?=$p['active']?'Gizle':'Yayınla'?></button>
 <button class="del" name="a" value="pdel" onclick="return confirm('Bu ürün silinsin mi?')">Sil</button></form></td></tr><?php endforeach; ?></table></div>
 <?php endif; endif; ?></main>
