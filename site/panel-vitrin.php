@@ -49,6 +49,14 @@ function galeri_esitle($db,$pid,$urls,$bitis){
   $s=$db->prepare("SELECT * FROM product_images WHERE product_id=?"); $s->execute([$pid]); $rows=$s->fetchAll();
   $s=$db->prepare("SELECT image FROM products WHERE id=?"); $s->execute([$pid]); $ana=$s->fetchColumn();
   $var=[]; $del=$db->prepare("DELETE FROM product_images WHERE id=?");
+  // Aynı Shopier fotoğrafı iki kez kayıtlıysa biri kalır (dosyası olan), diğeri silinir.
+  $tek=[];
+  foreach($rows as $i=>$r){
+    $k=(string)$r['src']; if($k==='') continue;
+    if(!isset($tek[$k])){ $tek[$k]=$i; continue; }
+    $at=$i; if($rows[$tek[$k]]['file']==='' && $r['file']!==''){ $at=$tek[$k]; $tek[$k]=$i; }
+    if($rows[$at]['file']!==$ana) foto_sil($rows[$at]['file']); $del->execute([$rows[$at]['id']]); unset($rows[$at]);
+  }
   foreach($rows as $i=>$r){
     if((string)$r['src']==='') continue;
     if(in_array($r['src'],$urls,true)){ $var[$r['src']]=$r; continue; }

@@ -34,6 +34,9 @@ function shp_set($db,$k,$v){ $db->prepare("REPLACE INTO settings(k,v) VALUES(?,?
 
 /* Eşitlemeyi çalıştırır. Sonuç özetini döndürür; mağaza okunamazsa hiçbir ürüne dokunmaz. */
 function shp_sync($db){
+  // Aynı anda tek eşitleme: panel açılışındaki otomatik eşitleme ile "Şimdi eşitle" çakışırsa fotoğraflar iki kez eklenirdi.
+  $kilit=@fopen(sys_get_temp_dir().'/m3d_shp_'.md5(__DIR__).'.lock','c');
+  if($kilit && !flock($kilit,LOCK_EX|LOCK_NB)) return 'Eşitleme zaten sürüyor. Bir dakika sonra sayfayı yenileyin.';
   @set_time_limit(120);
   shp_set($db,'shp_last',date('Y-m-d H:i:s'));
   $html=urlGet('https://www.shopier.com/'.SHP_STORE,3145728);
