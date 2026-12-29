@@ -28,4 +28,6 @@ echo '  <url><loc>',x(SITE.'/3d-araclar'),'</loc></url>',"\n";
 echo '  <url><loc>',x(SITE.'/gridfinity-tasarim'),'</loc></url>',"\n";
 echo '  <url><loc>',x(SITE.'/harf-studyosu'),'</loc></url>',"\n";
 echo '  <url><loc>',x(SITE.'/priz-kutusu'),'</loc></url>',"\n";
+echo '  <url><loc>',x(SITE.'/tasarla'),'</loc></url>',"\n";
+foreach(json_decode((string)@file_get_contents(__DIR__.'/tasarim/liste.json'),true) ?: [] as $t) echo '  <url><loc>',x(SITE.'/tasarla/'.$t['yol']),'</loc></url>',"\n";
 echo '</urlset>',"\n";

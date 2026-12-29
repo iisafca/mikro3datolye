@@ -1,0 +1,79 @@
+[
+ {
+  "yol": "isimli-anahtarlik",
+  "ad": "Anahtarlık ve Künye",
+  "baslik": "İsimli Anahtarlık Tasarla",
+  "tanim": "İsimleri yaz, biçimini ve rengini seç. Çanta etiketi ve evcil hayvan künyesi de olur.",
+  "gorsel": "anahtarlik.jpg"
+ },
+ {
+  "yol": "fotograf-lambasi",
+  "ad": "Fotoğraf Lambası",
+  "baslik": "Fotoğraflı Gece Lambası Tasarla",
+  "tanim": "Fotoğrafını seç, ışığı yak ve lambada nasıl görüneceğine bak. Fotoğraf tasarım sırasında cihazından çıkmaz.",
+  "gorsel": "fotolamba.jpg"
+ },
+ {
+  "yol": "qr-stand",
+  "ad": "QR Masa Standı",
+  "baslik": "QR Kodlu Masa Standı Tasarla",
+  "tanim": "Menü, Wi-Fi, Instagram, WhatsApp ya da Google yorumu için telefonla okunan masa standı.",
+  "gorsel": "qr.jpg"
+ },
+ {
+  "yol": "masa-isimligi",
+  "ad": "Masa İsimliği",
+  "baslik": "Masa İsimliği Tasarla",
+  "tanim": "İsim, unvan ve logoyla eğik ayaklı masa isimliğini hazırla.",
+  "gorsel": "isimlik.jpg"
+ },
+ {
+  "yol": "pasta-susu",
+  "ad": "Pasta Süsü",
+  "baslik": "İsimli Pasta Süsü Tasarla",
+  "tanim": "İsim, yaş ve kısa bir cümleyle pasta süsünü hazırla.",
+  "gorsel": "pasta.jpg"
+ },
+ {
+  "yol": "duvar-saati",
+  "ad": "Duvar Saati",
+  "baslik": "Duvar Saati Tasarla",
+  "tanim": "Kadran biçimini, rakamları ve ortadaki yazıyı seç.",
+  "gorsel": "saat.jpg"
+ },
+ {
+  "yol": "anahtar-askisi",
+  "ad": "Anahtar Askısı",
+  "baslik": "Aileye Özel Anahtar Askısı Tasarla",
+  "tanim": "Üstte aile adı, altta herkesin kendi kancası.",
+  "gorsel": "aski.jpg"
+ },
+ {
+  "yol": "nikah-hatirasi",
+  "ad": "Nikâh ve Doğum Hatırası",
+  "baslik": "Nikâh ve Doğum Hatırası Tasarla",
+  "tanim": "Nikâh, nişan, sünnet, doğum ve mevlit için isimli hatıra. Adedi yaz, tasarımı gör.",
+  "gorsel": "hatira.jpg"
+ },
+ {
+  "yol": "vazo-tasarla",
+  "ad": "Vazo ve Saksı",
+  "baslik": "Vazo ve Saksı Tasarla",
+  "tanim": "Boyunu, formunu ve dokusunu seç; vazo, tabaklı saksı ya da kalemlik olsun.",
+  "gorsel": "vazo.jpg"
+ },
+ {
+  "yol": "olcuye-ozel-kutu",
+  "ad": "Ölçüye Göre Kutu",
+  "baslik": "Ölçüye Özel Kutu Tasarla",
+  "tanim": "İç ölçüyü yaz; bölmeli düzenleyici ya da kapağı isimli kutu hazırla.",
+  "gorsel": "kutu.jpg"
+ },
+ {
+  "yol": "isimli-harf-tablasi",
+  "ad": "İsimli Harf Tablası",
+  "baslik": "İsimli Harf Tablası Tasarla",
+  "tanim": "Harfleri yuvasına oturan, renkli çocuk odası dekoru.",
+  "gorsel": "yapboz.jpg"
+ }
+]

@@ -6,6 +6,7 @@ function araclar(){
   return [
     ['/maliyet-hesaplama', 'Maliyet hesaplama', 'Filament, elektrik, makine payı, işçilik ve fireyle baskının gerçek maliyeti ve önerilen satış fiyatı. G-code dosyasından otomatik doldurur.', 'hesap'],
     ['/stl-donustur', 'STL dönüştürücü', 'BIN, GLB, glTF, OBJ, PLY ve 3MF dosyalarını 50 MB\'a kadar STL\'ye çevirir. Dosya bilgisayarınızdan çıkmaz.', 'donustur'],
+    ['/tasarla', 'Kendin Tasarla', 'Anahtarlık, QR stand, fotoğraf lambası, pasta süsü ve daha fazlası: yazınızı girin, 3D görün, WhatsApp\'tan sipariş verin.', 'tasarla'],
     ['/harf-studyosu', 'Mikro Harf Stüdyosu', 'Yazınızı ya da logonuzu ışıklı harf lambaya çevirin: halo, kutu tabela, dantel yüz ve 10 stil. 3D görün, WhatsApp\'tan sipariş verin.', 'harf'],
     ['/priz-kutusu', 'Priz Kutusu Stüdyosu', 'Çoklu prizini gizleyen kapaklı kutuyu tasarla: ölçü, kablo çıkışları, yüzey deseni, renk, isim ya da logo. WhatsApp\'tan sipariş ver.', 'priz'],
     ['/gridfinity-tasarim', 'Gridfinity tasarım', 'Ölçüsünü seçtiğiniz düzenleyici kutuyu ya da çekmece taban plakasını 3D görün, STL olarak indirin.', 'izgara'],
@@ -16,6 +17,7 @@ function aracIkon($ad){
   $p = [
     'hesap'    => '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 18h2M14 18h2"/>',
     'donustur' => '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+    'tasarla'  => '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/>',
     'harf'     => '<path d="M5 20 10.5 4h3L19 20M7.4 14h9.2"/><path d="M3 22h18" opacity=".5"/>',
     'priz'     => '<rect x="3" y="8" width="18" height="11" rx="2"/><path d="M3 11h18M8 14.5v1.5M16 14.5v1.5M12 8V5"/>',
     'izgara'   => '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>',
